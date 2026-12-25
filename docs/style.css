@@ -11,6 +11,7 @@
     --shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
     --sidebar-bg: linear-gradient(180deg, rgba(6, 18, 16, 0.96), rgba(6, 18, 16, 0.76));
 }
+:root:where(.t-side){--bg:#130c06;--panel:rgba(21, 14, 8, 0.82);--panel-strong:rgba(31, 20, 10, 0.92);--border:rgba(255, 119, 0, 0.18);--text:#fff6ef;--muted:#cbb29c;--accent:#ff7700;--accent-soft:rgba(255, 119, 0, 0.14);--sidebar-bg:linear-gradient(180deg, rgba(18, 12, 6, 0.96), rgba(18, 12, 6, 0.76))}
 
 * {
     margin: 0;
@@ -34,6 +35,9 @@ body {
     transition: background 0.3s ease, color 0.3s ease;
     overflow-x: hidden;
 }
+:where(html.t-side) body{background:radial-gradient(circle at top left, rgba(255, 119, 0, 0.16), transparent 30%),
+        radial-gradient(circle at top right, rgba(255, 119, 0, 0.1), transparent 24%),
+        linear-gradient(135deg, #100903 0%, #190f07 45%, #100a04 100%)}
 
 body::before {
     content: "";
@@ -60,6 +64,9 @@ body::after {
     animation: ambientBreathe 26s ease-in-out infinite;
     pointer-events: none;
 }
+:where(html.t-side) body::after{background:radial-gradient(circle at 18% 18%, rgba(255, 181, 117, 0.07), transparent 30%),
+        radial-gradient(circle at 82% 22%, rgba(255, 181, 117, 0.04), transparent 26%),
+        radial-gradient(circle at 70% 78%, rgba(255, 181, 117, 0.05), transparent 30%)}
 
 body:not(.dark) {
     --bg: #f1fbf7;
@@ -77,12 +84,17 @@ body:not(.dark) {
         radial-gradient(circle at bottom right, rgba(0, 207, 160, 0.06), transparent 24%),
         linear-gradient(135deg, #f1fbf7 0%, #e4f4ee 100%);
 }
+:where(html.t-side) body:not(.dark){--bg:#fbf6f1;--panel:rgba(253, 249, 246, 0.98);--panel-strong:rgba(249, 244, 239, 0.985);--border:rgba(154, 72, 0, 0.28);--text:#211810;--muted:#5c4b3d;--accent:#a84e00;--accent-soft:rgba(168, 78, 0, 0.09);--shadow:0 18px 48px rgba(44, 25, 8, 0.08);--sidebar-bg:linear-gradient(180deg, rgba(251, 244, 238, 0.99), rgba(245, 235, 226, 0.96));background:radial-gradient(circle at top left, rgba(207, 97, 0, 0.11), transparent 30%),
+        radial-gradient(circle at bottom right, rgba(207, 97, 0, 0.06), transparent 24%),
+        linear-gradient(135deg, #fbf6f1 0%, #f4ebe4 100%)}
 
 body:not(.dark)::before {
     background-image:
         linear-gradient(rgba(8, 53, 42, 0.06) 1px, transparent 1px),
         linear-gradient(90deg, rgba(8, 53, 42, 0.06) 1px, transparent 1px);
 }
+:where(html.t-side) body:not(.dark)::before{background-image:linear-gradient(rgba(53, 29, 8, 0.06) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(53, 29, 8, 0.06) 1px, transparent 1px)}
 
 body:not(.dark)::after {
     background:
@@ -91,12 +103,16 @@ body:not(.dark)::after {
         radial-gradient(circle at 70% 78%, rgba(0, 168, 132, 0.025), transparent 28%);
     opacity: 0;
 }
+:where(html.t-side) body:not(.dark)::after{background:radial-gradient(circle at 18% 18%, rgba(168, 78, 0, 0.03), transparent 28%),
+        radial-gradient(circle at 82% 22%, rgba(168, 78, 0, 0.02), transparent 24%),
+        radial-gradient(circle at 70% 78%, rgba(168, 78, 0, 0.025), transparent 28%)}
 
 body:not(.dark) .site-shell::before,
 body:not(.dark) .site-shell::after {
     background: linear-gradient(90deg, rgba(0, 154, 118, 0.24), rgba(0, 154, 118, 0.1));
     box-shadow: 0 0 18px rgba(0, 154, 118, 0.06);
 }
+:where(html.t-side) body:not(.dark) .site-shell::before, :where(html.t-side) body:not(.dark) .site-shell::after{background:linear-gradient(90deg, rgba(154, 72, 0, 0.24), rgba(154, 72, 0, 0.1));box-shadow:0 0 18px rgba(154, 72, 0, 0.06)}
 
 .site-shell {
     position: absolute;
@@ -115,6 +131,7 @@ body:not(.dark) .site-shell::after {
     background: linear-gradient(90deg, rgba(0, 255, 195, 0.16), rgba(0, 255, 195, 0.06));
     box-shadow: 0 0 28px rgba(0, 255, 195, 0.08);
 }
+:where(html.t-side) .site-shell::before, :where(html.t-side) .site-shell::after{background:linear-gradient(90deg, rgba(255, 119, 0, 0.16), rgba(255, 119, 0, 0.06));box-shadow:0 0 28px rgba(255, 119, 0, 0.08)}
 
 .site-shell::before {
     top: 26px;
@@ -158,6 +175,9 @@ body:not(.dark) .site-shell::after {
         linear-gradient(180deg, rgba(0, 255, 195, 0.015) 0%, rgba(0, 255, 195, 0.03) 22%, rgba(0, 255, 195, 0.05) 52%, rgba(0, 255, 195, 0.035) 78%, rgba(0, 255, 195, 0.02) 100%);
     pointer-events: none;
 }
+:where(html.t-side) .sidebar::before{background:radial-gradient(circle at 48% 14%, rgba(255, 119, 0, 0.12), transparent 28%),
+        radial-gradient(circle at 52% 86%, rgba(255, 119, 0, 0.08), transparent 34%),
+        linear-gradient(180deg, rgba(255, 119, 0, 0.015) 0%, rgba(255, 119, 0, 0.03) 22%, rgba(255, 119, 0, 0.05) 52%, rgba(255, 119, 0, 0.035) 78%, rgba(255, 119, 0, 0.02) 100%)}
 
 .sidebar > * {
     position: relative;
@@ -211,6 +231,8 @@ body:not(.dark) .site-shell::after {
     transform-style: preserve-3d;
     overflow: hidden;
 }
+:where(html.t-side) .badge-face{background:linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.02)),
+        radial-gradient(circle at 50% 0%, rgba(255, 119, 0, 0.06), transparent 42%)}
 
 body:not(.dark) .badge-face {
     background: rgba(255, 255, 255, 0.78);
@@ -248,6 +270,7 @@ body:not(.dark) .badge-face {
     margin: 0 auto 2px;
     box-shadow: 0 0 0 10px rgba(0, 255, 195, 0.08);
 }
+:where(html.t-side) .profile-img{box-shadow:0 0 0 10px rgba(255, 119, 0, 0.08)}
 
 .eyebrow,
 .settings-group h3 {
@@ -267,6 +290,7 @@ body:not(.dark) .eyebrow {
     color: rgba(0, 114, 91, 0.9);
     font-weight: 800;
 }
+:where(html.t-side) body:not(.dark) .eyebrow{color:rgba(114, 53, 0, 0.9)}
 
 .username {
     font-family: "Rajdhani", sans-serif;
@@ -353,6 +377,7 @@ body:not(.dark) .player-tag {
     letter-spacing: 0.08em;
     text-transform: uppercase;
 }
+:where(html.t-side) .badge-hint{border:1px solid rgba(255, 119, 0, 0.22);background:rgba(255, 119, 0, 0.08)}
 
 .badge-front .badge-hint {
     position: absolute;
@@ -388,6 +413,7 @@ body:not(.dark) .player-tag {
     background: rgba(0, 255, 195, 0.12);
     box-shadow: 0 10px 24px rgba(0, 255, 195, 0.12);
 }
+:where(html.t-side) .identity-badge:hover .badge-hint, :where(html.t-side) .identity-badge:focus-visible .badge-hint{background:rgba(255, 119, 0, 0.12);box-shadow:0 10px 24px rgba(255, 119, 0, 0.12)}
 
 .socials {
     --strip-pad: 5px;
@@ -424,6 +450,10 @@ body:not(.dark) .socials {
     will-change: transform, opacity;
     z-index: 0;
 }
+:where(html.t-side) .socials-glass{background:linear-gradient(180deg, rgba(255, 119, 0, 0.18), rgba(255, 255, 255, 0.04)),
+        rgba(255, 119, 0, 0.08);box-shadow:0 12px 24px rgba(255, 119, 0, 0.08),
+        inset 0 0 0 1px rgba(255, 119, 0, 0.2),
+        inset 0 1px 0 rgba(255, 255, 255, 0.12)}
 
 .socials.is-active .socials-glass {
     opacity: 1;
@@ -438,6 +468,10 @@ body:not(.dark) .socials-glass {
         inset 0 0 0 1px rgba(0, 154, 118, 0.22),
         inset 0 1px 0 rgba(255, 255, 255, 0.34);
 }
+:where(html.t-side) body:not(.dark) .socials-glass{background:linear-gradient(180deg, rgba(168, 78, 0, 0.2), rgba(255, 255, 255, 0.68)),
+        rgba(168, 78, 0, 0.12);box-shadow:0 10px 20px rgba(154, 72, 0, 0.07),
+        inset 0 0 0 1px rgba(154, 72, 0, 0.22),
+        inset 0 1px 0 rgba(255, 255, 255, 0.34)}
 
 .socials a {
     position: relative;
@@ -512,6 +546,7 @@ body:not(.dark) .nav-link {
     background: linear-gradient(135deg, rgba(0, 255, 195, 0.18), rgba(255, 255, 255, 0.04));
     box-shadow: 0 14px 30px rgba(0, 255, 195, 0.08);
 }
+:where(html.t-side) .nav-link:hover, :where(html.t-side) .nav-link.active, :where(html.t-side) #themeToggle:hover{border-color:rgba(255, 119, 0, 0.45);background:linear-gradient(135deg, rgba(255, 119, 0, 0.18), rgba(255, 255, 255, 0.04));box-shadow:0 14px 30px rgba(255, 119, 0, 0.08)}
 
 body:not(.dark) .nav-link:hover {
     border-color: rgba(0, 154, 118, 0.34);
@@ -520,6 +555,8 @@ body:not(.dark) .nav-link:hover {
         0 8px 18px rgba(0, 154, 118, 0.045),
         inset 0 0 0 1px rgba(255, 255, 255, 0.18);
 }
+:where(html.t-side) body:not(.dark) .nav-link:hover{border-color:rgba(154, 72, 0, 0.34);background:rgba(247, 239, 232, 0.92);box-shadow:0 8px 18px rgba(154, 72, 0, 0.045),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.18)}
 
 body:not(.dark) .nav-link.active {
     border-color: rgba(0, 154, 118, 0.42);
@@ -529,6 +566,8 @@ body:not(.dark) .nav-link.active {
         inset 0 0 0 1px rgba(0, 154, 118, 0.12);
     color: #0f2722;
 }
+:where(html.t-side) body:not(.dark) .nav-link.active{border-color:rgba(154, 72, 0, 0.42);background:rgba(245, 234, 224, 0.98);box-shadow:0 10px 22px rgba(154, 72, 0, 0.055),
+        inset 0 0 0 1px rgba(154, 72, 0, 0.12);color:#271a0f}
 
 .nav {
     margin-top: 28px;
@@ -607,6 +646,7 @@ body:not(.dark) .section-title {
     border-left-color: rgba(0, 114, 91, 0.9);
     color: #16352f;
 }
+:where(html.t-side) body:not(.dark) .section-title{border-left-color:rgba(114, 53, 0, 0.9);color:#352416}
 
 .panel {
     border-radius: 24px;
@@ -622,6 +662,8 @@ body:not(.dark) .settings-group {
         rgba(246, 253, 250, 0.96);
     box-shadow: 0 18px 42px rgba(11, 56, 45, 0.08);
 }
+:where(html.t-side) body:not(.dark) .panel, :where(html.t-side) body:not(.dark) .card, :where(html.t-side) body:not(.dark) .settings-group{background:linear-gradient(180deg, rgba(255, 255, 255, 0.74), rgba(250, 245, 241, 0.96)),
+        rgba(253, 249, 246, 0.96);box-shadow:0 18px 42px rgba(56, 32, 11, 0.08)}
 
 .section-intro {
     color: var(--muted);
@@ -693,10 +735,12 @@ body:not(.dark) .settings-group {
     max-width: 54ch;
     opacity: 0.8;
 }
+:where(html.t-side) .settings-note{border-top:1px solid rgba(255, 119, 0, 0.12)}
 
 body:not(.dark) .settings-note {
     border-top-color: rgba(0, 154, 118, 0.14);
 }
+:where(html.t-side) body:not(.dark) .settings-note{border-top-color:rgba(154, 72, 0, 0.14)}
 
 .settings-row {
     position: relative;
@@ -709,10 +753,12 @@ body:not(.dark) .settings-note {
     cursor: pointer;
     transition: transform 0.2s ease;
 }
+:where(html.t-side) .settings-row{border-top:1px solid rgba(255, 119, 0, 0.12)}
 
 body:not(.dark) .settings-row {
     border-top-color: rgba(0, 114, 91, 0.15);
 }
+:where(html.t-side) body:not(.dark) .settings-row{border-top-color:rgba(114, 53, 0, 0.15)}
 
 .settings-group h3 + .settings-row {
     border-top: none;
@@ -749,6 +795,7 @@ body:not(.dark) .settings-row {
         right 0.2s ease;
     pointer-events: none;
 }
+:where(html.t-side) .settings-row::after{border:1.5px solid rgba(255, 119, 0, 0.44);box-shadow:-3px -3px 0 0 rgba(255, 119, 0, 0.22)}
 
 .settings-row:hover,
 .settings-row:focus-within {
@@ -762,6 +809,7 @@ body:not(.dark) .settings-row {
     box-shadow: -3px -3px 0 0 rgba(0, 255, 195, 0.34);
     transform: translateY(-1px);
 }
+:where(html.t-side) .settings-row:hover::after, :where(html.t-side) .settings-row:focus-within::after{border-color:rgba(255, 119, 0, 0.6);box-shadow:-3px -3px 0 0 rgba(255, 119, 0, 0.34)}
 
 body:not(.dark) .settings-row::after {
     width: 12px;
@@ -773,12 +821,14 @@ body:not(.dark) .settings-row::after {
     transition-duration: 0.24s;
     transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
+:where(html.t-side) body:not(.dark) .settings-row::after{border-color:rgba(114, 53, 0, 0.72);box-shadow:-4px -4px 0 0 rgba(114, 53, 0, 0.26)}
 
 body:not(.dark) .settings-row:hover::after,
 body:not(.dark) .settings-row:focus-within::after {
     border-color: rgba(0, 114, 91, 0.88);
     box-shadow: -4px -4px 0 0 rgba(0, 114, 91, 0.36);
 }
+:where(html.t-side) body:not(.dark) .settings-row:hover::after, :where(html.t-side) body:not(.dark) .settings-row:focus-within::after{border-color:rgba(114, 53, 0, 0.88);box-shadow:-4px -4px 0 0 rgba(114, 53, 0, 0.36)}
 
 .settings-row span {
     color: var(--muted);
@@ -819,6 +869,7 @@ body:not(.dark) .settings-row:focus-within::after {
     opacity: 1;
     transform: rotate(-45deg);
 }
+:where(html.t-side) .settings-row.is-copied::after{border-left:2.5px solid rgba(255, 119, 0, 0.95);border-bottom:2.5px solid rgba(255, 119, 0, 0.95)}
 
 body:not(.dark) .settings-row.is-copied::after,
 body:not(.dark) .settings-row.is-copied:hover::after,
@@ -836,6 +887,7 @@ body:not(.dark) .settings-row.is-copied:focus-within::after {
     opacity: 1;
     transform: rotate(-45deg);
 }
+:where(html.t-side) body:not(.dark) .settings-row.is-copied::after, :where(html.t-side) body:not(.dark) .settings-row.is-copied:hover::after, :where(html.t-side) body:not(.dark) .settings-row.is-copied:focus-within::after{border-left:2.5px solid rgba(114, 53, 0, 0.96);border-bottom:2.5px solid rgba(114, 53, 0, 0.96)}
 
 .grid {
     display: grid;
@@ -855,6 +907,7 @@ body:not(.dark) .settings-row.is-copied:focus-within::after {
     border-color: rgba(0, 255, 195, 0.4);
     box-shadow: 0 20px 38px rgba(0, 0, 0, 0.3);
 }
+:where(html.t-side) .card:hover{border-color:rgba(255, 119, 0, 0.4)}
 
 .card img {
     width: 100%;
@@ -1045,6 +1098,7 @@ body.is-calm::after {
         font-size: 0.92rem;
         max-width: none;
     }
+:where(html.t-side) .settings-note{border-top:1px solid rgba(255, 119, 0, 0.12)}
 
     .settings-note::before {
         content: "";
@@ -1056,14 +1110,17 @@ body.is-calm::after {
         background: rgba(0, 255, 195, 0.34);
         border-radius: 999px;
     }
+:where(html.t-side) .settings-note::before{background:rgba(255, 119, 0, 0.34)}
 
     body:not(.dark) .settings-note {
         border-top-color: rgba(0, 154, 118, 0.14);
     }
+:where(html.t-side) body:not(.dark) .settings-note{border-top-color:rgba(154, 72, 0, 0.14)}
 
     body:not(.dark) .settings-note::before {
         background: rgba(0, 154, 118, 0.3);
     }
+:where(html.t-side) body:not(.dark) .settings-note::before{background:rgba(154, 72, 0, 0.3)}
 }
 
 @media (min-width: 641px) and (max-width: 980px) {
@@ -1181,6 +1238,7 @@ body.is-calm::after {
         height: 96px;
         box-shadow: 0 0 0 8px rgba(0, 255, 195, 0.08);
     }
+:where(html.t-side) .profile-img{box-shadow:0 0 0 8px rgba(255, 119, 0, 0.08)}
 
     .username {
         font-size: 1.9rem;
@@ -1248,12 +1306,14 @@ body.is-calm::after {
 /* ---- tabs with the glass droplet ---- */
 .ab-tabs {position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;min-width:216px;padding:4px;border-radius:999px;border:1px solid var(--border);background:rgba(255,255,255,.04);isolation:isolate}
 body:not(.dark) .ab-tabs {background:rgba(247,252,250,.98)}
+:where(html.t-side) body:not(.dark) .ab-tabs{background:rgba(252, 249, 247, .98)}
 .ab-glass {position:absolute;top:4px;bottom:4px;left:0;width:50%;border-radius:999px;z-index:0;pointer-events:none;will-change:transform;background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 22%,transparent),rgba(255,255,255,.04)),color-mix(in srgb,var(--accent) 9%,transparent);box-shadow:0 12px 24px color-mix(in srgb,var(--accent) 10%,transparent),inset 0 0 0 1px color-mix(in srgb,var(--accent) 22%,transparent)}
 .ab-tab {position:relative;z-index:1;border:0;background:transparent;color:var(--muted);font:700 .95rem "Rajdhani",sans-serif;letter-spacing:.04em;padding:9px 18px;border-radius:999px;cursor:pointer;transition:color .25s ease}
 .ab-tab.active,.ab-tab:hover {color:var(--text)}
 
 /* ---- droplets + ripples ---- */
 .drop {position:absolute;left:0;top:0;z-index:6;width:9px;height:13px;margin:-6.5px 0 0 -4.5px;border-radius:50% 50% 50% 50%/30% 30% 70% 70%;pointer-events:none;will-change:transform,opacity;background:radial-gradient(circle at 36% 62%,#f2fffc,var(--accent) 58%,color-mix(in srgb,var(--accent) 70%,#006b55));box-shadow:0 0 10px color-mix(in srgb,var(--accent) 75%,transparent)}
+:where(html.t-side) .drop{background:radial-gradient(circle at 36% 62%,#fff8f2,var(--accent) 58%,color-mix(in srgb,var(--accent) 70%,#6b3200))}
 .drop.small {width:6px;height:9px;margin:-4.5px 0 0 -3px;opacity:.7}
 .rip {position:absolute;z-index:5;border-radius:50%;pointer-events:none;border:1.5px solid var(--accent);box-shadow:0 0 14px color-mix(in srgb,var(--accent) 40%,transparent)}
 
@@ -1427,6 +1487,7 @@ body:not(.dark) .c-pill a.c-row {background:rgba(255,255,255,.65)}
 .c-journey {position:relative;overflow:hidden;border-radius:26px;padding:30px 34px 30px;border:1px solid var(--border);box-shadow:var(--shadow);background:radial-gradient(circle at 85% 12%,color-mix(in srgb,var(--accent) 12%,transparent),transparent 40%),var(--panel)}
 .c-journey::before {content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;background:radial-gradient(circle,rgba(255,255,255,.45) 0 1px,transparent 1.6px) 0 0/84px 84px,radial-gradient(circle,rgba(255,255,255,.3) 0 1px,transparent 1.6px) 37px 52px/121px 121px}
 body:not(.dark) .c-journey::before {opacity:.25;background:radial-gradient(circle,rgba(0,110,88,.5) 0 1px,transparent 1.6px) 0 0/84px 84px}
+:where(html.t-side) body:not(.dark) .c-journey::before{background:radial-gradient(circle,rgba(110, 51, 0, .5) 0 1px,transparent 1.6px) 0 0/84px 84px}
 .c-journey>* {position:relative}
 .c-jhead {display:flex;align-items:flex-start;justify-content:space-between;gap:20px;margin-bottom:22px}
 .c-jhead h2 {margin:6px 0 0;font:700 1.9rem/1.05 "Rajdhani",sans-serif;color:var(--text)}
@@ -1484,11 +1545,14 @@ body:not(.dark) .ts-track {background:rgba(255,255,255,.6)}
 /* one glass droplet glides between the buttons; it sits ABOVE them (translucent) so every button looks identical until it lands */
 .nav-glass {position:absolute;left:0;right:0;top:0;z-index:2;border-radius:var(--sidebar-radius);pointer-events:none;will-change:transform;
     background:linear-gradient(135deg,rgba(0,255,195,.2),rgba(255,255,255,.035));border:1px solid rgba(0,255,195,.5);box-shadow:0 14px 30px rgba(0,255,195,.1),inset 0 1px 0 rgba(255,255,255,.1)}
+:where(html.t-side) .nav-glass{background:linear-gradient(135deg,rgba(255, 119, 0, .2),rgba(255,255,255,.035));border:1px solid rgba(255, 119, 0, .5);box-shadow:0 14px 30px rgba(255, 119, 0, .1),inset 0 1px 0 rgba(255,255,255,.1)}
 body:not(.dark) .nav-glass {background:linear-gradient(135deg,rgba(0,168,132,.22),rgba(0,168,132,.07));border-color:rgba(0,154,118,.48);box-shadow:0 10px 22px rgba(0,154,118,.09),inset 0 0 0 1px rgba(0,154,118,.1)}
+:where(html.t-side) body:not(.dark) .nav-glass{background:linear-gradient(135deg,rgba(168, 78, 0, .22),rgba(168, 78, 0, .07));border-color:rgba(154, 72, 0, .48);box-shadow:0 10px 22px rgba(154, 72, 0, .09),inset 0 0 0 1px rgba(154, 72, 0, .1)}
 .nav-link {position:relative;z-index:1;backdrop-filter:none;-webkit-backdrop-filter:none;transition:transform .5s cubic-bezier(.3,1.6,.5,1),border-color .2s ease,background .2s ease,box-shadow .2s ease}
 /* the "active" button keeps its normal look: the droplet is the highlight */
 .nav-link.active {background:rgba(255,255,255,.025);border-color:var(--border);box-shadow:none;transform:none}
 body:not(.dark) .nav-link.active {background:rgba(255,255,255,.52);border-color:var(--border);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18);color:#0f2722}
+:where(html.t-side) body:not(.dark) .nav-link.active{color:#271a0f}
 .nav-link:active {transform:translateY(0) scale(.985,.94);transition-duration:.1s}
 
 /* moon: springy hover, squash on press, icon spins in JS */
@@ -1599,6 +1663,7 @@ body:not(.dark) .settings-group,body:not(.dark) .section[data-section="gear"] .c
     .badge-front {display:grid;grid-template-columns:60px 1fr;grid-template-rows:auto auto auto;column-gap:14px;align-content:center;justify-items:start;padding:14px 16px}
     .badge-front-content {display:contents}
     .profile-img {grid-column:1;grid-row:1/4;width:60px;height:60px;padding:3px;margin:0;box-shadow:0 0 0 5px rgba(0,255,195,.08)}
+:where(html.t-side) .profile-img{box-shadow:0 0 0 5px rgba(255, 119, 0, .08)}
     .badge-front .eyebrow {grid-column:2;font-size:.62rem;letter-spacing:.12em;margin:0}
     .badge-front .username {grid-column:2;font-size:1.55rem;margin:3px 0 6px;text-align:left}
     .badge-front .bio {display:none}
@@ -1615,7 +1680,9 @@ body:not(.dark) .settings-group,body:not(.dark) .section[data-section="gear"] .c
 
     /* nav: a horizontal bar of three, icon over a short label; it stays where it is and scrolls away with the page */
     .nav {position:relative;margin:12px 20px 0;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:5px;border-radius:var(--sidebar-radius);border:1px solid var(--border);background:rgba(6,18,16,.82)}
+:where(html.t-side) .nav{background:rgba(18, 12, 6, .82)}
     body:not(.dark) .nav {background:rgba(238,251,247,.88)}
+:where(html.t-side) body:not(.dark) .nav{background:rgba(251, 244, 238, .88)}
     .nav-link,.nav-link.active,body:not(.dark) .nav-link,body:not(.dark) .nav-link.active {display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px 7px;border:0;background:transparent;box-shadow:none;font-size:.78rem;letter-spacing:.06em}
     .nav-link:hover {transform:none;background:transparent;box-shadow:none}
     .nl-full {display:none}
@@ -1656,6 +1723,7 @@ body:not(.dark) .settings-group,body:not(.dark) .section[data-section="gear"] .c
     .badge-card {height:118px}
     .badge-front {padding:16px 20px;column-gap:16px}
     .profile-img {box-shadow:0 0 0 4px rgba(0,255,195,.07)}
+:where(html.t-side) .profile-img{box-shadow:0 0 0 4px rgba(255, 119, 0, .07)}
 }
 /* where there's room (tablets): logo | role + name | player-card button on the right, all centred on one line */
 @media (min-width:561px) and (max-width:980px) {
@@ -1774,7 +1842,9 @@ html.theme-fade *,html.theme-fade *::before,html.theme-fade *::after {transition
 
 /* settings: every row gets the same divider line and spacing -- including the first one under a heading */
 .settings-group h3 + .settings-row,.settings-subtitle + .settings-row {border-top:1px solid rgba(0,255,195,.12);padding-top:12px}
+:where(html.t-side) .settings-group h3 + .settings-row, :where(html.t-side) .settings-subtitle + .settings-row{border-top:1px solid rgba(255, 119, 0, .12)}
 body:not(.dark) .settings-group h3 + .settings-row,body:not(.dark) .settings-subtitle + .settings-row {border-top-color:rgba(0,114,91,.15)}
+:where(html.t-side) body:not(.dark) .settings-group h3 + .settings-row, :where(html.t-side) body:not(.dark) .settings-subtitle + .settings-row{border-top-color:rgba(114, 53, 0, .15)}
 .settings-group h3 + .settings-row::before,.settings-subtitle + .settings-row::before {top:3px}
 .settings-group h3 {margin-bottom:10px}
 .settings-subtitle {margin-bottom:10px}
@@ -1820,6 +1890,7 @@ body.is-calm .tl-v .tl-item .tl-text,body.is-calm .tl-v .tl-item .tl-mark,body.i
    has nothing behind it to blur -- so the square looked different during the fade and "popped" when it ended.
    A solid-ish panel tone looks the same during and after. */
 #themeToggle {-webkit-backdrop-filter:none;backdrop-filter:none;background:rgb(10,24,21)}
+:where(html.t-side) #themeToggle{background:rgb(24, 17, 10)}
 body:not(.dark) #themeToggle {background:rgb(250,254,252)}
 
 /* player card: hide the face that's turned away (halfway through the flip) instead of relying only on backface-visibility,
@@ -1827,6 +1898,7 @@ body:not(.dark) #themeToggle {background:rgb(250,254,252)}
 .identity-badge.is-flipped:not(.is-turning) .badge-front {visibility:hidden}
 .identity-badge:not(.is-flipped):not(.is-turning) .badge-back {visibility:hidden}
 body.dark #themeToggle:hover {background:linear-gradient(135deg,rgba(0,255,195,.18),rgba(255,255,255,.04)),rgb(10,24,21)}
+:where(html.t-side) body.dark #themeToggle:hover{background:linear-gradient(135deg,rgba(255, 119, 0, .18),rgba(255,255,255,.04)),rgb(24, 17, 10)}
 
 /* moon wave: a single clean ring that grows out from behind the button */
 #themeToggle {overflow:visible}
@@ -1858,12 +1930,16 @@ html.js .card img.is-loaded {opacity:1}
 /* page background pinned to the screen, not stretched over the page: when a page gets shorter or taller (switching
    CS2/OW2, Setup/PC, pages) the gradient no longer re-stretches and "cuts". Same gradients as before. */
 html {background:#04100f}
+html:where(.t-side){background:#100a04}
 html:has(body:not(.dark)) {background:#eaf6f1}
+html:where(.t-side):has(body:not(.dark)){background:#f6f0ea}
 body,body:not(.dark) {background:transparent}
 html::before {content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
     background:radial-gradient(circle at top left,rgba(0,255,195,.16),transparent 30%),radial-gradient(circle at top right,rgba(0,255,195,.1),transparent 24%),linear-gradient(135deg,#03100e 0%,#071917 45%,#04100f 100%)}
+html:where(.t-side)::before{background:radial-gradient(circle at top left,rgba(255, 119, 0, .16),transparent 30%),radial-gradient(circle at top right,rgba(255, 119, 0, .1),transparent 24%),linear-gradient(135deg,#100903 0%,#190f07 45%,#100a04 100%)}
 html:has(body:not(.dark))::before {
     background:radial-gradient(circle at top left,rgba(0,207,160,.11),transparent 30%),radial-gradient(circle at bottom right,rgba(0,207,160,.06),transparent 24%),linear-gradient(135deg,#f1fbf7 0%,#e4f4ee 100%)}
+html:where(.t-side):has(body:not(.dark))::before{background:radial-gradient(circle at top left,rgba(207, 97, 0, .11),transparent 30%),radial-gradient(circle at bottom right,rgba(207, 97, 0, .06),transparent 24%),linear-gradient(135deg,#fbf6f1 0%,#f4ebe4 100%)}
 
 /* the whole-page fade-up doubled the block entrances and turned the entire page into one picture while it played, which
    the browser re-sharpened when it ended ("camera refocus"). With script.js running, the blocks animate in on their own. */
@@ -1971,3 +2047,216 @@ a.c-faceit {color:var(--text);text-decoration:none}
     .identity-badge:hover .badge-card,.identity-badge:focus-visible .badge-card {transform:none;translate:0 -2px}
     .identity-badge.is-flipped:hover .badge-card,.identity-badge.is-flipped:focus-visible .badge-card {transform:rotateY(180deg)}
 }
+
+/* desktop: the timeline slider sits quietly (dimmed) so the chart keeps the focus. The dimming lives on the slider itself
+   (not its row), so its own fade-in never flashes bright; it lights up only with the mouse directly on the bar, stays lit
+   while you drag, and eases back down once you let go and move away */
+@media (hover:hover) {
+    .tl-pager .ts {opacity:.42;transition:opacity .6s ease}
+    .tl-pager .ts:has(.ts-track:hover),.tl-pager .ts:has(:focus-visible:not(.ptr)) {opacity:.85;transition-duration:.3s}
+    .tl-pager .ts:has(.ts-track.is-drag) {opacity:1;transition-duration:.2s}
+}
+
+/* ---- About cards: one band of three -- [FACEIT + Based in] | Contact me | My week ----
+   The first card holds both stats, split by a hairline (stacked on desktop, side by side on tablets/phones/27").
+   The FACEIT half is a link to the profile; its logo sits where Based in has its pin. */
+.c-dock {grid-template-columns:.8fr 1.38fr 1fr;grid-template-areas:"stats contact week"}
+.c-stats {grid-area:stats;padding:0;gap:0}
+.c-stat {position:relative;flex:1;display:flex;flex-direction:column;gap:4px;padding:18px 22px;min-width:0;color:var(--text);text-decoration:none}
+.c-stat + .c-stat {border-top:1px solid var(--border)}
+.c-stat h2 {margin-top:auto;font:700 1.85rem/1 "Rajdhani",sans-serif;color:var(--text);letter-spacing:.01em}
+.c-stat p {color:var(--muted);font-size:.88rem}
+.c-stat .c-pin {right:18px;top:16px}
+.c-stat .c-fbadge {right:16px;top:14px}
+.c-stat-faceit {transition:background .3s ease}
+@media (hover:hover) {
+    .c-stat-faceit:hover {background:var(--accent-soft)}
+    .c-stat-faceit:hover .c-fbadge {transform:translate(2px,-2px)}
+}
+@container cw (max-width:860px) {
+    .c-dock {grid-template-columns:1fr 1fr;grid-template-areas:"stats stats" "contact contact" "week week"}
+    .c-dock .c-pill.c-stats {grid-column:1/-1}
+    .c-stats {flex-direction:row}
+    .c-stat + .c-stat {border-top:0;border-left:1px solid var(--border)}
+}
+@container cw (max-width:540px) {.c-dock {grid-template-columns:1fr;grid-template-areas:"stats" "contact" "week"}}
+@container cw (max-width:420px) {.c-stat {padding:16px 16px}.c-stat h2 {font-size:1.6rem}.c-stat p {font-size:.8rem}}
+@container cw (min-width:1560px) {
+    .c-dock {grid-template-columns:1fr 1fr;grid-template-areas:"stats stats" "contact contact" "week week"}
+    .c-dock .c-pill.c-stats {grid-column:1/-1}
+    .c-stats {flex-direction:row}
+    .c-stat + .c-stat {border-top:0;border-left:1px solid var(--border)}
+    .c-stat h2 {font-size:clamp(1.85rem,1.2rem + .42cqi,3rem)}
+}
+.c-stat {align-items:flex-start;text-align:left}
+.c-week .c-note2 {text-wrap:balance}
+/* the FACEIT half is a link: beat the generic `.c-pill a` row style (centring, extra padding/border/margin) */
+.c-stats a.c-stat,.c-stats .c-stat {display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin:0;padding:18px 22px;border-top:0}
+.c-stats .c-stat + .c-stat {border-top:1px solid var(--border)}
+@container cw (max-width:860px) {.c-stats .c-stat + .c-stat {border-top:0;border-left:1px solid var(--border)}}
+@container cw (max-width:420px) {.c-stats a.c-stat,.c-stats .c-stat {padding:16px}}
+@container cw (min-width:1560px) {.c-stats .c-stat + .c-stat {border-top:0;border-left:1px solid var(--border)}}
+
+/* stats card divider: a short hairline that fades out before the card's edges -- the same floating style as the menu
+   button dividers and the line above the timeline slider (not an edge-to-edge rule) */
+.c-stats .c-stat + .c-stat {border-top:0;border-left:0}
+.c-stats .c-stat + .c-stat::before {content:"";position:absolute;left:22px;right:22px;top:0;height:1px;pointer-events:none;
+    background:linear-gradient(90deg,transparent,var(--border) 22%,var(--border) 78%,transparent)}
+@container cw (max-width:860px) {
+    .c-stats .c-stat + .c-stat {border-left:0}
+    .c-stats .c-stat + .c-stat::before {left:0;right:auto;top:16px;bottom:16px;width:1px;height:auto;background:linear-gradient(180deg,transparent,var(--border) 22%,var(--border) 78%,transparent)}
+}
+@container cw (min-width:1560px) {
+    .c-stats .c-stat + .c-stat {border-left:0}
+    .c-stats .c-stat + .c-stat::before {left:0;right:auto;top:18px;bottom:18px;width:1px;height:auto;background:linear-gradient(180deg,transparent,var(--border) 22%,var(--border) 78%,transparent)}
+}
+
+/* FACEIT mark speaks the pin's language: same box and spot, the same radar rings and the same soft glow as the pin's dot --
+   it pings half a beat after the pin, so the two alternate down the card like one radar sweep instead of competing */
+.c-stat .c-fbadge {right:18px;top:16px;width:24px;height:24px;background:none;border:0;border-radius:50%;box-shadow:none;display:grid;place-items:center;overflow:visible}
+.c-fbadge i {position:absolute;inset:0;border-radius:50%;border:1.5px solid var(--accent);opacity:0;animation:pinPulse 3.6s cubic-bezier(.2,.7,.3,1) infinite;animation-delay:1.8s}
+.c-fbadge i:nth-child(2) {animation-delay:3s}
+.c-fbadge svg {position:relative;width:15px;height:15px;fill:var(--accent);filter:drop-shadow(0 0 5px var(--accent))}
+body.is-calm .c-fbadge i {animation:none}
+
+/* pin rhythm: its two rings go out evenly (every 1.8s) instead of 1.2s-then-a-long-pause, which read as irregular blinking */
+.c-pin i:nth-child(2) {animation-delay:1.8s}
+
+/* FACEIT half: the label already says FACEIT, so the icon shows what the number means -- a CS2 crosshair (the same mark as
+   the timeline's goal). It "fires" once per 3.6s beat, in the gap between the pin's rings:
+   anticipation (lines tighten as you steady your aim) -> action (quick outward recoil kick, centre dot flashes) ->
+   follow-through (a small overshoot back) -> ease out to rest. */
+.c-stat .c-xh {right:18px;top:16px;width:24px;height:24px;background:none;border:0;box-shadow:none;display:grid;place-items:center}
+.c-xh svg {width:22px;height:22px;overflow:visible;filter:drop-shadow(0 0 4px color-mix(in srgb,var(--accent) 70%,transparent))}
+.c-xh line {stroke:var(--accent);stroke-width:2.1;stroke-linecap:round}
+.c-xh .xd {fill:var(--accent);transform-box:fill-box;transform-origin:center}
+body.is-calm .c-xh line,body.is-calm .c-xh .xd {animation:none}
+@media (hover:hover) {.c-stat-faceit:hover .c-xh {transform:none}}
+
+/* Based in: a map pin drawn like the crosshair (same line weight, glow and filled centre dot), replacing the radar rings.
+   Squash & stretch drop once per 3.6s beat at 0.9s (the crosshair fires at 2.7s, so they take turns):
+   anticipation (a small crouch) -> lift (springs up, stretching) -> fall -> landing squash -> overshoot -> settle,
+   with the ground shadow shrinking while it's in the air */
+.c-loc {position:absolute;right:18px;top:16px;width:24px;height:24px;display:grid;place-items:center}
+.c-loc svg {width:22px;height:22px;overflow:visible;filter:drop-shadow(0 0 4px color-mix(in srgb,var(--accent) 70%,transparent))}
+.c-loc path {fill:none;stroke:var(--accent);stroke-width:2.1;stroke-linejoin:round}
+.c-loc circle {fill:var(--accent)}
+.c-loc .ls {fill:var(--accent);opacity:.35}
+
+body.is-calm .c-loc .lp,body.is-calm .c-loc .ls {animation:none}
+
+/* stat icons: ONE shared gesture for both (consistency over character) -- calm and small:
+   anticipation dip -> gentle swell with the glow brightening -> soft settle. They play one after the other, top to
+   bottom (crosshair, then pin 0.35s later), once every 5s -- the same cascade idea as the rest of the site. */
+.c-xh svg,.c-loc svg {transform-origin:50% 50%}
+.c-xh.nudge svg,.c-loc.nudge svg {animation:statNudge .9s both}
+@keyframes statIcon {
+    0%,78% {transform:scale(1);animation-timing-function:cubic-bezier(.4,0,.6,1)}
+    82% {transform:scale(.9);animation-timing-function:cubic-bezier(.2,.7,.3,1)}
+    88% {transform:scale(1.1);animation-timing-function:cubic-bezier(.4,0,.3,1)}
+    94% {transform:scale(.985)}
+    100% {transform:scale(1)}
+}
+body.is-calm .c-xh svg,body.is-calm .c-loc svg {animation:none !important}
+
+/* the "troublemakers": calm shared gesture by default (above), but each icon still has its own personality --
+   the crosshair's recoil kick and the pin's squash-and-stretch hop play when you hover (desktop) or tap Based in,
+   and now and then one of them does its move on its own (script.js) */
+@keyframes xkT {0% {transform:translateY(0px);animation-timing-function:cubic-bezier(.4,0,.6,1)} 35% {transform:translateY(0.9px);animation-timing-function:cubic-bezier(.2,0,.1,1)} 48% {transform:translateY(-2.6px);animation-timing-function:cubic-bezier(.3,0,.3,1)} 72% {transform:translateY(0.4px);animation-timing-function:ease-out} 100% {transform:translateY(0px)}}
+@keyframes xkB {0% {transform:translateY(0px);animation-timing-function:cubic-bezier(.4,0,.6,1)} 35% {transform:translateY(-0.9px);animation-timing-function:cubic-bezier(.2,0,.1,1)} 48% {transform:translateY(2.6px);animation-timing-function:cubic-bezier(.3,0,.3,1)} 72% {transform:translateY(-0.4px);animation-timing-function:ease-out} 100% {transform:translateY(0px)}}
+@keyframes xkL {0% {transform:translateX(0px);animation-timing-function:cubic-bezier(.4,0,.6,1)} 35% {transform:translateX(0.9px);animation-timing-function:cubic-bezier(.2,0,.1,1)} 48% {transform:translateX(-2.6px);animation-timing-function:cubic-bezier(.3,0,.3,1)} 72% {transform:translateX(0.4px);animation-timing-function:ease-out} 100% {transform:translateX(0px)}}
+@keyframes xkR {0% {transform:translateX(0px);animation-timing-function:cubic-bezier(.4,0,.6,1)} 35% {transform:translateX(-0.9px);animation-timing-function:cubic-bezier(.2,0,.1,1)} 48% {transform:translateX(2.6px);animation-timing-function:cubic-bezier(.3,0,.3,1)} 72% {transform:translateX(-0.4px);animation-timing-function:ease-out} 100% {transform:translateX(0px)}}
+@keyframes xkD {0%,44% {transform:scale(1)} 50% {transform:scale(1.6);animation-timing-function:ease-out} 78%,100% {transform:scale(1)}}
+.c-xh.kick .xt {animation:xkT .95s both}
+.c-xh.kick .xb {animation:xkB .95s both}
+.c-xh.kick .xl {animation:xkL .95s both}
+.c-xh.kick .xr {animation:xkR .95s both}
+.c-xh.kick .xd {transform-box:fill-box;transform-origin:center;animation:xkD .95s both}
+.c-loc .lp {transform-box:view-box;transform-origin:12px 20.6px}
+.c-loc .ls {transform-box:fill-box;transform-origin:center}
+@keyframes lkHop {
+    0% {transform:translateY(0) scale(1,1);animation-timing-function:cubic-bezier(.4,0,.6,1)}
+    14% {transform:translateY(0) scale(1.08,.88);animation-timing-function:cubic-bezier(.2,.6,.3,1)}
+    36% {transform:translateY(-4px) scale(.94,1.08);animation-timing-function:cubic-bezier(.5,0,.9,.5)}
+    52% {transform:translateY(0) scale(1,1.02);animation-timing-function:cubic-bezier(.1,.5,.3,1)}
+    60% {transform:translateY(0) scale(1.12,.84);animation-timing-function:cubic-bezier(.3,0,.3,1)}
+    76% {transform:translateY(0) scale(.97,1.04);animation-timing-function:ease-out}
+    100% {transform:translateY(0) scale(1,1)}
+}
+@keyframes lkShadow {
+    0%,14% {transform:scale(1);opacity:.35;animation-timing-function:cubic-bezier(.2,.6,.3,1)}
+    36% {transform:scale(.55);opacity:.12;animation-timing-function:cubic-bezier(.5,0,.9,.5)}
+    60% {transform:scale(1.18);opacity:.48;animation-timing-function:ease-out}
+    100% {transform:scale(1);opacity:.35}
+}
+.c-loc.hop .lp {animation:lkHop 1.15s both}
+.c-loc.hop .ls {animation:lkShadow 1.15s both}
+.c-stat-where {cursor:pointer}
+body.is-calm .c-xh.kick *,body.is-calm .c-loc.hop * {animation:none}
+/* stats card halves use exactly the same inner padding as the other cards, so FACEIT / CONTACT ME / MY WEEK sit on one line */
+.c-stats a.c-stat,.c-stats .c-stat {padding:20px 22px}
+/* desktop band: Contact me's two rows share any spare height evenly (slightly taller rows, no gap under them) */
+@container cw (min-width:861px) and (max-width:1559px) {
+    .c-contact .c-rows {flex:1}
+    .c-contact .c-rows .c-row {flex:1}
+}
+
+/* My week, calmer -- to sit with FACEIT and Contact me: the day tiles grow into roomy columns that fill the card (no empty
+   middle), with the same soft fill/border as the Contact rows; "today" is a quiet outline (no halo); hover is a gentle lift */
+.c-week .c-days {flex:1;align-items:stretch;gap:8px;margin:12px 0 14px}
+.c-days span {align-content:center;gap:9px;padding:10px 0;border-radius:14px;background:rgba(255,255,255,.035);border-color:var(--border);
+    transition:transform .4s cubic-bezier(.25,.8,.3,1),border-color .3s ease,background .3s ease}
+body:not(.dark) .c-days span {background:rgba(255,255,255,.65)}
+.c-days span:hover {transform:translateY(-2px);border-color:color-mix(in srgb,var(--accent) 45%,transparent);background:var(--accent-soft)}
+.c-days span.today {border-color:color-mix(in srgb,var(--accent) 65%,transparent);box-shadow:none}
+.c-days span.today em {color:var(--accent)}
+.c-week .c-days {max-height:118px}
+
+@keyframes statNudge {
+    0% {transform:scale(1);animation-timing-function:cubic-bezier(.4,0,.6,1)}
+    18% {transform:scale(.9);animation-timing-function:cubic-bezier(.2,.7,.3,1)}
+    45% {transform:scale(1.1);animation-timing-function:cubic-bezier(.4,0,.3,1)}
+    72% {transform:scale(.985)}
+    100% {transform:scale(1)}
+}
+
+/* "the thing you touch reacts": pressing something interactive INSIDE a card (a day, a contact row, a stat half) presses
+   only that thing -- the card itself stays put (still lifted on desktop hover). Pressing empty card space still squeezes
+   the card, because then the card is what you touched. */
+.c-pill.lift:active:has(a:active,.c-days span:active,.c-stat:active) {transform:none}
+@media (hover:hover) {.c-pill.lift:hover:active:has(a:active,.c-days span:active,.c-stat:active) {transform:translateY(-4px) scale(1.01)}}
+/* a day squeezes on its own when pressed, then springs back */
+.c-days span {transition:transform .45s cubic-bezier(.3,1.35,.5,1),border-color .3s ease,background .3s ease}
+.c-days span:active {transform:translateY(-1px) scale(.93,.9);transition-duration:.1s,.3s,.3s;transition-timing-function:ease-out}
+
+/* first paint: hide the page until script.js has prepared its entrance (failsafe: show it anyway after 3s) */
+html.js.wave-boot .section.active {opacity:0;animation:bootShow 0s linear 3s forwards}
+@keyframes bootShow {to {opacity:1}}
+
+/* ===== Easter egg: hold any card to plant the C4 (CT -> T side), hold again to defuse ===== */
+html.planting, html.planting * {-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.bomb-fx {position:fixed;inset:0;z-index:60;pointer-events:none}
+.bomb-fx i {position:absolute;inset:0;opacity:0}
+.bomb-fx .bf-vig {background:radial-gradient(ellipse 75% 70% at 50% 50%,transparent 40%,rgba(255,112,0,.2) 72%,rgba(255,70,0,.5) 100%)}
+.bomb-fx.df .bf-vig {background:radial-gradient(ellipse 75% 70% at 50% 50%,transparent 45%,rgba(0,255,195,.12) 75%,rgba(0,220,170,.3) 100%)}
+.bomb-fx .bf-flash {background:radial-gradient(circle at var(--bx,50%) var(--by,50%),#fff 0,#fff8ec 45%,#ffe2bf 100%)}
+.bomb-fx.df .bf-flash {background:radial-gradient(circle at var(--bx,50%) var(--by,50%),#f4fffc 0,#c9fff1 60%,#9ff5df 100%)}
+.c4 {position:fixed;z-index:61;left:0;top:0;width:46px;height:46px;margin:-23px 0 0 -23px;pointer-events:none;opacity:0;--p:0;--c:#ff7a14}
+.c4.df {--c:#00ffc3}
+.c4::before {content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(var(--c) calc(var(--p) * 1turn),rgba(255,255,255,.16) 0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3.5px),#000 calc(100% - 3px));mask:radial-gradient(farthest-side,transparent calc(100% - 3.5px),#000 calc(100% - 3px));filter:drop-shadow(0 0 6px color-mix(in srgb,var(--c) 60%,transparent))}
+.c4::after {content:"";position:absolute;inset:6px;border-radius:50%;background:rgba(10,8,6,.55);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);z-index:-1}
+.c4 b {position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:#5a1410;box-shadow:inset 0 0 0 1px rgba(0,0,0,.4)}
+.c4 b.on {background:#ff3b2f;box-shadow:0 0 10px 3px rgba(255,59,47,.75),inset 0 0 0 1px rgba(255,255,255,.25)}
+.c4.df b {background:color-mix(in srgb,var(--c) 85%,#fff);box-shadow:0 0 8px 2px color-mix(in srgb,var(--c) 55%,transparent)}
+.shock {position:fixed;z-index:59;left:0;top:0;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;pointer-events:none;border:3px solid #ff8a1f;box-shadow:0 0 30px rgba(255,120,20,.55),inset 0 0 24px rgba(255,170,60,.35)}
+.shock.df {border-color:#00ffc3;box-shadow:0 0 24px rgba(0,255,195,.45)}
+.round-end {position:fixed;left:50%;top:22px;z-index:62;translate:-50% 0;pointer-events:none;min-width:240px;padding:12px 28px 13px;border-radius:14px;text-align:center;font-family:"Rajdhani",sans-serif;text-transform:uppercase;background:rgba(14,9,5,.88);border:1px solid rgba(255,122,20,.45);box-shadow:0 18px 50px rgba(0,0,0,.4),0 0 0 6px rgba(255,122,20,.07);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.round-end small {display:block;font-size:.74rem;font-weight:700;letter-spacing:.24em;color:rgba(255,240,225,.72)}
+.round-end b {display:block;margin-top:2px;font-size:1.7rem;font-weight:700;letter-spacing:.14em;line-height:1.1;color:#ff8a1f;text-shadow:0 0 18px rgba(255,120,20,.45)}
+.round-end.ct {background:rgba(5,14,12,.88);border-color:rgba(0,255,195,.4);box-shadow:0 18px 50px rgba(0,0,0,.4),0 0 0 6px rgba(0,255,195,.06)}
+.round-end.ct small {color:rgba(225,255,248,.72)}
+.round-end.ct b {color:#00ffc3;text-shadow:0 0 18px rgba(0,255,195,.4)}
+@media (max-width:540px) {.round-end {top:14px;min-width:0;width:max-content;max-width:calc(100vw - 28px);padding:10px 20px 11px}.round-end b {font-size:1.35rem}.round-end small {font-size:.66rem}}
+html.t-side #themeToggle::before, html.t-side #themeToggle .mi-d {background-image:url("half_moon_dark_t.svg")}
+html.t-side body:not(.dark) #themeToggle::before {background-image:url("half_moon_light.svg")}
+

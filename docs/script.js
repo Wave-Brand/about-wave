@@ -1,3 +1,6 @@
+// iPhone Safari only shows :active press states (day / row squeezes) when the page listens for touches
+document.addEventListener("touchstart", () => {}, { passive: true });
+
 // photos fade in once loaded (CSS hides them only when this script runs, so they never stay hidden without it)
 document.documentElement.classList.add("js");
 const markLoaded = (img) => img.classList.add("is-loaded");
@@ -540,6 +543,36 @@ document.querySelectorAll(".socials").forEach((strip) => {
     const softMQ = matchMedia('(hover: none), (max-width: 980px)');
     const soft = () => softMQ.matches;
     M.soft = soft;
+
+    /* ================= MOTION SYSTEM =================
+       Every animation on the site belongs to ONE of three characters:
+         RESPOND -- quick and springy: answers to a click / hover / drag (menu + tab glides, button squashes, copy squash,
+                    card flip, hover lifts). Feels physical; may overshoot.
+         ENTER   -- calm and smooth: things arriving (page entrances, panels, rows, cards, scroll reveals). A short rise,
+                    a whisper of settle, never a spring. Same curve on every page.
+         PLAY    -- the characters: the moon's spin, the timeline droplets + goal lock-on, the crosshair + pin
+                    troublemakers. They have personality, but they take turns (see M.idle).
+       Slow background textures (line flow, node breathing, goal orbit, photo glow) are atmosphere, not events.
+       IDLE EVENTS run on one clock (M.idle): one at a time, each finishing (+0.9s of quiet) before the next, only while on screen, never right after you
+       scroll / click / type. Nothing idle has its own timer. */
+    const acts = [];
+    let busyUntil = 0, lastInput = 0;
+    ['pointerdown', 'wheel', 'keydown', 'touchstart', 'scroll'].forEach((ev) => addEventListener(ev, () => { lastInput = performance.now(); }, { passive: true, capture: true }));
+    M.onScreen = (el, frac = 0.25) => { if (!el || !el.isConnected) return false; const r = el.getBoundingClientRect(); const vis = Math.min(r.bottom, innerHeight) - Math.max(r.top, 0); return r.height > 0 && vis >= Math.min(r.height, innerHeight) * frac; };
+    M.idle = {
+        // len: how long the act takes to play out -- the stage stays reserved for it, plus a breath of quiet after
+        add(name, run, ready, gap, len = 1200) { const a = { name, run, ready, gap, len, last: performance.now() - gap * 0.6 }; acts.push(a); return a; },
+        // keep the stage clear (e.g. while the bomb easter egg plays)
+        hush(ms) { busyUntil = Math.max(busyUntil, performance.now() + ms); },
+    };
+    setInterval(() => {
+        const now = performance.now();
+        if (calm() || document.hidden || now < busyUntil || now - lastInput < 1400) return;
+        const due = acts.filter((a) => now - a.last >= a.gap && a.ready());
+        if (!due.length) return;
+        due.sort((a, b) => a.last - b.last);          // whoever has waited longest goes next
+        const a = due[0]; a.last = now; busyUntil = now + a.len + 900; a.run();
+    }, 300);
     M.calm = calm;
 
     /* ---------- glide with squeeze + inertial bounce (same maths as the social strip) ---------- */
@@ -608,13 +641,13 @@ document.querySelectorAll(".socials").forEach((strip) => {
         if (calm()) return;
         // same rise / overshoot / settle, but movement only: any scale makes the browser draw text stretched and then
         // re-sharpen it when the animation ends (that "camera refocus"). Pure movement keeps text drawn at full sharpness.
-        if (soft()) {
+        if (!o.springy) {          // ENTER: calm on every device
             const ys = Math.round(y * 0.7);
             el.animate([
                 { opacity: 0, transform: `translateY(${ys}px)`, offset: 0 },
                 { opacity: 1, transform: `translateY(${-Math.max(1, Math.round(ys * 0.05))}px)`, offset: 0.7 },
                 { opacity: 1, transform: 'translateY(0)', offset: 1 },
-            ], { duration: Math.round((o.dur ?? 780) * 0.85), delay: o.delay ?? 0, easing: 'cubic-bezier(0.25,0.8,0.3,1)', fill: 'backwards' });
+            ], { duration: Math.round((o.dur ?? 780) * (soft() ? 0.85 : 0.95)), delay: o.delay ?? 0, easing: 'cubic-bezier(0.25,0.8,0.3,1)', fill: 'backwards' });
             return;
         }
         el.animate([
@@ -668,24 +701,38 @@ document.querySelectorAll(".socials").forEach((strip) => {
         list.forEach((el) => io.observe(el));
     };
 
-    // a panel's contents play in row by row: what's on screen cascades in quick steps right away, what's below the
-    // screen waits and plays in as it scrolls into view -- same principle as the About page
+    // a panel's contents play in row by row: what's on screen when it opens cascades in quick steps; everything below the
+    // screen is simply already there (Settings/Gear are reference pages -- people scroll fast to find a value, so nothing
+    // should still be fading in when they land on it)
     M.enterPanel = (panel, o = {}) => {
         if (!panel) return;
         const items = [...panel.querySelectorAll(o.items || '.section-intro, .settings-group > h3, .settings-subtitle, .settings-row, .game-empty > *, .card')]
             .filter((el) => el.offsetParent !== null);
         if (calm()) return;
         const cards = !!panel.querySelector('.card');            // gear cards are big: a slower beat and a longer rise
-        const base = o.delay ?? 90, step = o.step ?? (cards ? 45 : 26), below = [];
+        const S = soft();
+        const base = o.delay ?? 90, step = o.step ?? (cards ? (S ? 32 : 45) : (S ? 16 : 32)), cap = S ? 300 : 560;
         o = { ...o, y: o.y ?? (cards ? 18 : 14) };
         let k = 0;
+        if (cards) {
+            // gear cards are big photo cards: a calm entrance, row by row (a soft offset across each row, then a pause
+            // before the next row) -- the quick per-item cascade that suits thin settings rows felt too strong here
+            const tops = [...new Set(items.map((el) => Math.round(el.offsetTop)))].sort((a, b) => a - b);
+            const colOf = new Map(); tops.forEach((t) => items.filter((el) => Math.round(el.offsetTop) === t).forEach((el, i) => colOf.set(el, i)));
+            const maxCols = Math.max(1, ...tops.map((t) => items.filter((el) => Math.round(el.offsetTop) === t).length));
+            items.forEach((el) => {
+                if (el.getBoundingClientRect().top >= innerHeight + 40) return;
+                const row = tops.indexOf(Math.round(el.offsetTop)), col = colOf.get(el) || 0;
+                const colStep = S ? 35 : 55, rowStep = (maxCols - 1) * colStep + (S ? 90 : 110);   // a row finishes its sweep before the next starts
+                M.enter(el, { delay: base + Math.min(row * rowStep + col * colStep, S ? 420 : 900), y: o.y, dur: S ? 520 : 640, calm: true });
+            });
+            return;
+        }
         items.forEach((el) => {
             // anything whose top is on screen plays now (+40px: the panel itself is still lifted by its own entrance while
             // we measure); only rows fully below the screen wait for the scroll reveal -- no gap where a row stays hidden
-            if (el.getBoundingClientRect().top < innerHeight + 40) M.enter(el, { delay: base + Math.min(k++ * step, 520), y: o.y ?? 14, dur: 520 });
-            else below.push(el);
+            if (el.getBoundingClientRect().top < innerHeight + 40) M.enter(el, { delay: base + Math.min(k++ * step, cap), y: o.y ?? 14, dur: 520 });
         });
-        if (below.length) M.reveal(below, { stagger: 45, y: o.y ?? 14 });
     };
 
     /* ---------- droplet that falls along a route: swell, stretch with speed, squash on impact ---------- */
@@ -857,23 +904,27 @@ document.querySelectorAll(".socials").forEach((strip) => {
     const fmt = (t) => { const d = new Date(t); return `${d.getDate()} ${MON[d.getMonth()]} ${d.getFullYear()}`; };
 
     /* ---------------- your milestones (oldest first) ---------------- */
+    /* MILESTONE WRITING RULE: one sentence, under ~50 characters, first person, the concrete fact -- said the way you'd
+       tell a friend. That always fits the 2-line tiles on desktop (nothing gets cut off with "...") and reads cleanly on phones. */
     const DATA = {
         esports: {
             items: [
-                { tag: 'The beginning', title: 'Competitive Start', date: '17 Jan 2026', desc: 'Started my grind up at the beginning of 2026 and am slowly grinding my way to the top level of the FACEIT playerbase.' },
-                { tag: 'Breakthrough', title: 'First Serious Milestone', date: '30 Mar 2026', desc: 'Reached 3k ELO for the first time.' },
-                { tag: 'Team', title: 'Joined Gunrunners', date: '21 May 2026', desc: 'Joined my first team, Gunrunners.' },
-                { tag: 'Tournament', title: 'Epicenter Maribor', date: '12 Sep 2026', desc: 'Took third place at Epicenter Maribor with Gunrunners.' },
+                { tag: 'The beginning', title: 'Competitive Start', date: '17 Jan 2026', desc: 'Started grinding FACEIT, aiming for the top.' },
+                { tag: 'Breakthrough', title: 'First Serious Milestone', date: '30 Mar 2026', desc: 'Hit 3k ELO for the first time.' },
+                { tag: 'Team', title: 'Joined Gunrunners', date: '21 May 2026', desc: 'Joined Gunrunners, my first team.' },
+                { tag: 'Tournament', title: 'Epicenter Maribor', date: '12 Sep 2026', desc: 'Third place at Epicenter Maribor with Gunrunners.' },
             ],
-            goal: { tag: 'Next', title: 'Final Goal', desc: 'Aim to reach 4k ELO and earn a spot on my first esports team.' },
+            goal: { tag: 'Next', title: 'Final Goal', desc: 'Reach 4k ELO and earn a spot on an esports team.' },
         },
         channel: {
             items: [
-                { tag: 'The start', title: 'Channel Launch', date: '10 Nov 2020', desc: 'Created the Wave channel and uploaded the first Call of Duty Warzone montage.' },
-                { tag: 'Video milestone', title: 'First Big Short', date: '24 Dec 2025', desc: '"Justice Rains From Above" became the first Arc Raiders Short to reach one hundred thousand views on Christmas Eve and it felt unreal.' },
-                { tag: 'Video milestone', title: 'First Hundred Views', date: '16 Mar 2026', desc: '"Solo Queue Dust 2 FACEIT – Road to 3K" became the first video to pass one hundred views.' },
+                { tag: 'The start', title: 'Channel Launch', date: '10 Nov 2020', desc: 'Started the channel with a Warzone montage.' },
+                { tag: 'Video milestone', title: 'First Big Short', date: '24 Dec 2025', desc: '“Justice Rains From Above” hit 100K on Christmas Eve.' },
+                { tag: 'Video milestone', title: 'First Hundred Views', date: '16 Mar 2026', desc: 'My Road to 3K FACEIT video passed 100 views.' },
+                { tag: 'Video milestone', title: 'Long-Form 10K', date: '23 Oct 2026', desc: 'My Zowie XL2566X+ review hit 10K views.' },
+                { tag: 'Subscribers', title: '100 Subscribers', date: '4 Nov 2026', desc: 'Hit my first goal: 100 subscribers on YouTube.' },
             ],
-            goal: { tag: 'Goal', title: 'Channel Goal', desc: 'Reach 100 subscribers on YouTube.' },
+            goal: { tag: 'Goal', title: 'Channel Goal', desc: 'Reach 1,000 subscribers on YouTube.' },
         },
     };
     M.timelineData = DATA;
@@ -892,7 +943,7 @@ document.querySelectorAll(".socials").forEach((strip) => {
     const VBW = 1000, VBH = 245;
 
     M.timeline = (host, opts = {}) => {
-        let key = 'esports', token = 0, ambient = 0, seen = false, mode = '';
+        let key = 'esports', token = 0, ambientFn = null, seen = false, mode = '';
         let all = [], offset = 0, expanded = false, pagerSig = '';
         // curve state
         let Wc = 4, kx = 1, ky = 1, H = 0, w = 0, labW = 200, labA = 14, len = 0, path = null, P0, T0, P1, T1, stemBase = 1;
@@ -902,6 +953,7 @@ document.querySelectorAll(".socials").forEach((strip) => {
         const STEM_GAP = 16;               // empty space between a stem's end and the top of its card
         // slider state: pos = index of the left-most visible milestone (fractional while scrubbing)
         let pos = 0, vel = 0, target = 0, raf = 0, last = 0, dragging = false, lastRound = -1, slider = null;
+        const labMemo = { key: '', h: 0 };
         const pager = opts.pager;
         const curveOK = () => host.clientWidth >= 840;
         const perPage = () => 4;   // max 4 milestones per page, on every screen size
@@ -914,7 +966,7 @@ document.querySelectorAll(".socials").forEach((strip) => {
 
         /* ---------- render ---------- */
         const render = () => {
-            token++; clearInterval(ambient); cancelAnimationFrame(raf); raf = 0; vel = 0; dragging = false;   // a re-render cancels anything running
+            token++; ambientFn = null; cancelAnimationFrame(raf); raf = 0; vel = 0; dragging = false;   // a re-render cancels anything running
             vio?.disconnect(); vio = null;
             all = [...DATA[key].items, DATA[key].goal];
             mode = curveOK() ? 'curve' : 'v';
@@ -966,7 +1018,11 @@ document.querySelectorAll(".socials").forEach((strip) => {
             const svg = host.querySelector('.tl-svg'); svg.style.height = `${H}px`; svg.style.width = `${(VBW * kx).toFixed(1)}px`; svg.style.left = `${ox.toFixed(1)}px`;
             els = { pts: [...host.querySelectorAll('.tl-pt')], stems: [...host.querySelectorAll('.tl-stem')], labs: [...host.querySelectorAll('.tl-lab')] };
             els.labs.forEach((l) => { l.style.width = `${labW}px`; l.style.top = `${H + 8}px`; l.style.height = ''; });
-            const maxH = Math.max(...els.labs.map((l) => l.offsetHeight));       // tallest label of ALL milestones, so the card never jumps in height
+            // tallest label of ALL milestones -- and never shorter than the tallest seen at this width on EITHER timeline
+            // (Esports / Channel), so switching never changes the page's length and the view never gets pulled up
+            const widthKey = `${w}|${Wc}`;
+            if (labMemo.key !== widthKey) { labMemo.key = widthKey; labMemo.h = 0; }
+            const maxH = labMemo.h = Math.max(labMemo.h, ...els.labs.map((l) => l.offsetHeight));
             els.labs.forEach((l) => { l.style.height = `${maxH}px`; });            // every tile gets that same height, so the row stays even
             host.style.height = `${H + 8 + maxH + 14}px`;
             els.pts.forEach((p) => { p._h = false; }); els.labs.forEach((l) => { l._h = false; });
@@ -1073,22 +1129,29 @@ document.querySelectorAll(".socials").forEach((strip) => {
             items.forEach((li) => vio.observe(li));
         };
 
+        // an idle droplet landing on the goal: a small "receive" -- the rings absorb (compress), rebound just past rest and
+        // settle, the centre dot gives a tiny pop. Cause and effect, but much smaller than the first droplet's lock-on.
+        const goalReceive = (gl) => {
+            const rings = gl.querySelector('.gl-rings'), core = gl.querySelector('.gl-core');
+            const k = M.soft() ? 0.6 : 1, s = (v) => (1 + (v - 1) * k).toFixed(3);
+            rings?.animate([{ transform: 'scale(1)' }, { transform: `scale(${s(0.92)})`, offset: 0.22, easing: 'cubic-bezier(.2,.7,.3,1)' }, { transform: `scale(${s(1.05)})`, offset: 0.55, easing: 'cubic-bezier(.4,0,.3,1)' }, { transform: `scale(${s(0.99)})`, offset: 0.8 }, { transform: 'scale(1)' }], { duration: 720, easing: 'linear' });
+            core?.animate([{ transform: 'scale(1)' }, { transform: `scale(${s(1.12)})`, offset: 0.3, easing: 'cubic-bezier(.2,.7,.3,1)' }, { transform: 'scale(1)' }], { duration: 520, easing: 'ease-out' });
+        };
         const startAmbient = (curve, getPts) => {
-            clearInterval(ambient);
-            ambient = setInterval(() => {
-                if (!M.full || document.hidden || !host.isConnected || dragging || raf) return;
-                const r = host.getBoundingClientRect();
-                if (r.bottom < 0 || r.top > innerHeight) return;
+            ambientFn = () => {
+                if (!M.full || !host.isConnected || dragging || raf) return;
                 const pts = getPts();
                 const route = curve ? routeOn(0, len) : M.routeLine(pts[0], pts[pts.length - 1]);
-                M.drop(host, route, { small: true, pre: 60, dur: 1900, onImpact: () => { if (host.querySelector('.gl') && (!curve || pos >= maxPos() - 0.05)) M.ripple(host, pts[pts.length - 1], { size: 110, ms: 900 }); } });
-            }, 5200);
+                M.drop(host, route, { small: true, pre: 60, dur: 1900, onImpact: () => { const gl = host.querySelector('.gl'); if (gl && (!curve || pos >= maxPos() - 0.05)) { M.ripple(host, pts[pts.length - 1], { size: 110, ms: 900 }); goalReceive(gl); } } });
+            };
         };
+        // PLAY: the idle droplet takes its turn on the shared idle clock (only while the timeline is on screen)
+        M.idle.add('timeline', () => ambientFn?.(), () => !!ambientFn && !dragging && !raf && M.onScreen(host, 0.4), 5200, 2900);
 
         /* ---------- the droplets: fall from node to node, each lights up on impact (as before) ---------- */
         const play = async () => {
             const my = ++token;
-            clearInterval(ambient);
+            ambientFn = null;
             if (M.calm()) { lightAll(); return; }
             if (mode === 'v') { piano(my); return; }
             const curve = mode === 'curve';
@@ -1151,7 +1214,9 @@ document.querySelectorAll(".socials").forEach((strip) => {
                 dragging = true; track.classList.add('is-drag');
                 setTarget(toPos(e.clientX), true);
                 track.focus({ preventScroll: true });
+                track.classList.add('ptr');          // focused by a click/tap, not the keyboard (keeps the dimmed look once you let go)
             });
+            track.addEventListener('keydown', () => track.classList.remove('ptr'));
             track.addEventListener('pointermove', (e) => { if (dragging && rect) setTarget(toPos(e.clientX), true); });
             const release = () => { if (!dragging) return; dragging = false; track.classList.remove('is-drag'); setTarget(Math.round(target)); };
             track.addEventListener('pointerup', release);
@@ -1220,16 +1285,35 @@ document.querySelectorAll(".socials").forEach((strip) => {
             const swap = () => { key = nk; expanded = false; render(); };
             if (M.calm()) { swap(); lightAll(); return; }
             const card = host.closest('.c-journey');
-            const h0 = card ? card.offsetHeight : 0;
+            const soft = M.soft?.();
+            // the card's height is LOCKED through the swap and then glides to the new height: the page never gets shorter
+            // in one step (iPhone Safari clamped the scroll position at that instant and threw you up the page)
+            const h0 = card ? card.getBoundingClientRect().height : 0;
+            if (card) { card.getAnimations().forEach((a) => a.cancel()); card.style.height = `${h0}px`; card.style.overflow = 'clip'; }
             const pagerWasShown = pager && !pager.hidden;
-            if (pagerWasShown) pager.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, easing: 'ease-in', fill: 'forwards' });
-            host.animate([{ opacity: 1, transform: 'translateY(0)' }, { opacity: 0, transform: 'translateY(6px)' }], { duration: 220, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' }).onfinish = (e) => {
+            const outMs = soft ? 240 : 220;
+            const out = soft ? [{ opacity: 1 }, { opacity: 0 }] : [{ opacity: 1, transform: 'translateY(0)' }, { opacity: 0, transform: 'translateY(6px)' }];
+            if (pagerWasShown) pager.animate([{ opacity: 1 }, { opacity: 0 }], { duration: outMs, easing: 'ease-in', fill: 'forwards' });
+            host.animate(out, { duration: outMs, easing: soft ? 'ease-in' : 'cubic-bezier(.4,0,1,1)', fill: 'forwards' }).onfinish = (e) => {
                 swap();
                 e.target.cancel();
                 pager?.getAnimations().forEach((a) => a.cancel());
-                const h1 = card ? card.offsetHeight : 0;
-                if (card && Math.abs(h1 - h0) > 1) card.animate([{ height: `${h0}px` }, { height: `${h1}px` }], { duration: 460, easing: 'cubic-bezier(.3,.8,.3,1)' });
-                host.animate([{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], { duration: 380, delay: 60, easing: 'cubic-bezier(0,0,.2,1)', fill: 'backwards' });
+                if (card) {
+                    // measure the new height only once the new timeline has fully laid itself out (the desktop curve
+                    // finishes a frame later) -- measuring too early glided the card too short, the page shrank and
+                    // the browser pulled the view up. The card stays locked at its old height until then.
+                    requestAnimationFrame(() => requestAnimationFrame(() => {
+                        if (!card.isConnected) return;
+                        card.style.height = 'auto';
+                        const h1 = card.getBoundingClientRect().height;
+                        card.style.height = `${h0}px`;
+                        if (Math.abs(h1 - h0) < 1) { card.style.height = ''; card.style.overflow = ''; return; }
+                        const g = card.animate([{ height: `${h0}px` }, { height: `${h1}px` }], { duration: soft ? 560 : 460, easing: soft ? 'cubic-bezier(.4,0,.2,1)' : 'cubic-bezier(.3,.8,.3,1)', fill: 'forwards' });
+                        g.onfinish = () => { card.style.height = ''; card.style.overflow = ''; g.cancel(); };
+                    }));
+                }
+                const inn = soft ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }];
+                host.animate(inn, { duration: soft ? 420 : 380, delay: 60, easing: 'cubic-bezier(0,0,.2,1)', fill: 'backwards' });
                 if (pager && !pager.hidden) pager.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 380, delay: pagerWasShown ? 60 : 200, easing: 'ease-out', fill: 'backwards' });
                 play();
             };
@@ -1255,7 +1339,7 @@ document.querySelectorAll(".socials").forEach((strip) => {
             else if (mode === 'curve') { layoutCurve(); update(pos); requestAnimationFrame(() => { measureSlider(); syncSlider(pos, 0, true); }); }
         };
         const prevHook = M.onMotionChange;
-        M.onMotionChange = () => { prevHook?.(); if (M.calm()) { token++; clearInterval(ambient); lightAll(); } else play(); };
+        M.onMotionChange = () => { prevHook?.(); if (M.calm()) { token++; ambientFn = null; lightAll(); } else play(); };
 
         return {};
     };
@@ -1270,7 +1354,7 @@ document.querySelectorAll(".socials").forEach((strip) => {
     document.querySelectorAll('.c-tags li').forEach((t) => t.addEventListener('pointerenter', () => M.pop(t, { a: 0.3, t: 0.6 })));
     M.timeline(document.getElementById('cTimeline'), { tabs: document.querySelector('#cJourney .ab-tabs'), pager: document.getElementById('cPager') });
     document.querySelector(`#cDays span[data-d="${new Date().getDay()}"]`)?.classList.add('today');
-    document.querySelectorAll('#cDays span').forEach((d) => d.addEventListener('pointerenter', () => M.pop(d.querySelector('.mk'), { a: 0.5, t: 0.7 })));
+    document.querySelectorAll('#cDays span').forEach((d) => d.addEventListener('pointerenter', () => M.pop(d.querySelector('.mk'), { a: 0.22, t: 0.6 })));   // a small, calm nudge of the day's marker
 })();
 
 /* ============================================================
@@ -1326,7 +1410,8 @@ document.querySelectorAll(".socials").forEach((strip) => {
             const tops = [...sec.querySelectorAll(':scope > .section-title, :scope > .settings-head, :scope > .gear-head, :scope > .panel')].filter((el) => el.offsetParent !== null && !el.hidden);
             let t = 0;
             tops.forEach((el) => {
-                M.enter(el, { delay: t, y: 20, dur: 560 });
+                const big = el.classList.contains('panel') && !!el.querySelector('.card');   // the gear panel: calm entrance
+                M.enter(el, { delay: t, y: big ? 14 : 20, dur: big ? 620 : 560, calm: big });
                 if (el.classList.contains('panel')) M.enterPanel(el, { delay: t + 110 });
                 t += 70;
             });
@@ -1458,7 +1543,7 @@ function glideHeight(el, h0) {
             if (M.calm()) return;
             glideHeight(sec, h0);
             const panel = sec.querySelector(`.panel[data-gear="${key}"]`);
-            M.enter(panel, { y: 14, dur: 520 });
+            M.enter(panel, { y: 12, dur: 560, calm: true });
             M.enterPanel(panel, { delay: 70 });
         };
         if (M.calm() || !out) { show(); return; }
@@ -1468,3 +1553,284 @@ function glideHeight(el, h0) {
     // the Gear page can be hidden at load, so measure the droplet again when it is shown
     document.addEventListener('wave:page', (e) => { if (e.detail === 'gear') requestAnimationFrame(() => api?.sync?.()); });
 })();
+
+
+/* ============================================================
+   Stat icons' personalities: crosshair recoil kick + pin hop on hover / tap, and an occasional unprompted one
+   ============================================================ */
+(() => {
+    const M = window.Motion;
+    const xh = document.querySelector('.c-xh'), loc = document.querySelector('.c-loc');
+    if (!M || !xh || !loc) return;
+    const play = (el, cls) => {
+        if (M.calm() || el.classList.contains(cls)) return;
+        el.classList.add(cls);
+        setTimeout(() => el.classList.remove(cls), 1250);
+    };
+    const kick = () => play(xh, 'kick'), hop = () => play(loc, 'hop');
+    const faceit = xh.closest('.c-stat'), where = loc.closest('.c-stat');
+    const mouse = matchMedia('(hover: hover)');
+    faceit?.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse' || mouse.matches) kick(); });
+    where?.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') hop(); });
+    where?.addEventListener('click', hop);
+    // idle: usually the calm shared nudge (crosshair, then the pin 0.35s later); now and then one of them acts up instead
+    const nudge = () => {
+        [xh, loc].forEach((el, i) => setTimeout(() => { el.classList.remove('nudge'); void el.offsetWidth; el.classList.add('nudge'); setTimeout(() => el.classList.remove('nudge'), 950); }, i * 350));
+    };
+    M.idle.add('stats', () => (Math.random() < 0.25 ? (Math.random() < 0.5 ? kick : hop)() : nudge()), () => M.onScreen(xh.closest('.c-stats'), 0.6), 5000, 1300);
+})();
+
+
+/* ============================================================
+   Easter egg: you've been on the CT side all along.
+   Press and hold any card for 3.2s (the real C4 plant time) -> the bomb arms, beeps faster and faster, explodes,
+   and the site turns T side (orange). Hold a card again on T side to defuse back to CT.
+   Tension only starts after a short moment, so ordinary clicks and taps are never affected.
+   ============================================================ */
+(() => {
+    const M = window.Motion || { calm: () => false, soft: () => false };
+    const root = document.documentElement;
+    // anything calm enough to hold: cards, switches, menu buttons, headings, text blocks (closest one wins)
+    const SEL = '.identity-badge,.ab-tabs,.nav-link,.socials,.c-pill,.c-frame,.c-tags li,.c-head,.c-body,.c-outro,.c-journey,.settings-group,.card,.section-title,.settings-head,.gear-head,.panel';
+    const SKIP = '.tl-pager,input,select,textarea,#themeToggle';
+    const JOLT = '.identity-badge,.nav,.socials,.c-head,.c-frame,.c-tags,.c-body,.c-pill,.c-journey,.c-outro,.section-title,.settings-head,.gear-head,.settings-group,.card';
+    const ARM = 450, PLANT = 3200;
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const ease = (t) => t * t * (3 - 2 * t);
+    const now = () => performance.now();
+
+    /* ---------- side (theme) ---------- */
+    const img = document.querySelector('.profile-img');
+    const CT_SRC = img?.getAttribute('src') || '', T_SRC = CT_SRC.replace('profile.jpg', 'profile_t.jpg?v=2');
+    const store = (v) => { try { v === undefined ? 0 : v ? sessionStorage.setItem('wave-side', v) : sessionStorage.removeItem('wave-side'); return sessionStorage.getItem('wave-side'); } catch (e) { return null; } };
+    const isT = () => root.classList.contains('t-side');
+    const setSide = (t) => { root.classList.toggle('t-side', t); if (img && T_SRC !== CT_SRC) img.src = t ? T_SRC : CT_SRC; store(t ? 't' : ''); };
+    if (store() === 't') setSide(true);
+    const preload = () => { if (T_SRC && !preload.done) { preload.done = 1; const i = new Image(); i.src = T_SRC; } };
+
+    /* ---------- sound (synthesised, no files) ---------- */
+    let ac = null, out = null, nb = null;
+    const audio = () => {
+        try {
+            if (!ac) {
+                const C = window.AudioContext || window.webkitAudioContext; if (!C) return null;
+                ac = new C();
+                const comp = ac.createDynamicsCompressor(); comp.threshold.value = -12; comp.ratio.value = 6;
+                out = ac.createGain(); out.gain.value = 0.7; out.connect(comp); comp.connect(ac.destination);
+                const s = ac.createBufferSource(); s.buffer = ac.createBuffer(1, 1, 22050); s.connect(ac.destination); s.start(0); // iOS unlock
+            }
+            if (ac.state === 'suspended') ac.resume().catch(() => {});
+        } catch (e) { return null; }
+        return ac;
+    };
+    // touch presses don't unlock audio on pointerdown, so unlock on the first ordinary tap / click / key anywhere
+    ['pointerup', 'keydown'].forEach((ev) => addEventListener(ev, () => audio(), { capture: true, passive: true }));
+    const noise = () => { if (!nb) { nb = ac.createBuffer(1, ac.sampleRate * 2.6, ac.sampleRate); const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } return nb; };
+    const env = (g, t, v, a, d) => { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); };
+    const beep = (at = 0, d = 0.07, v = 0.22, f = 2650) => {
+        const a = audio(); if (!a) return; const t = a.currentTime + at;
+        [['sine', v], ['square', v * 0.12]].forEach(([type, vol]) => {
+            const o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.value = f;
+            g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.004); g.gain.setValueAtTime(vol, t + d - 0.012); g.gain.linearRampToValueAtTime(0, t + d);
+            o.connect(g).connect(out); o.start(t); o.stop(t + d + 0.02);
+        });
+    };
+    const boom = () => {
+        const a = audio(); if (!a) return; const t = a.currentTime;
+        const n = a.createBufferSource(); n.buffer = noise();
+        const lp = a.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 0.8; lp.frequency.setValueAtTime(3200, t); lp.frequency.exponentialRampToValueAtTime(80, t + 2.3);
+        const g = a.createGain(); env(g, t, 1.3, 0.01, 2.4); n.connect(lp).connect(g).connect(out); n.start(t); n.stop(t + 2.6);
+        const c = a.createBufferSource(); c.buffer = noise();
+        const hp = a.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1500;
+        const cg = a.createGain(); env(cg, t, 0.8, 0.003, 0.28); c.connect(hp).connect(cg).connect(out); c.start(t, 0.7); c.stop(t + 0.4);
+        const o = a.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(120, t); o.frequency.exponentialRampToValueAtTime(30, t + 0.9);
+        const og = a.createGain(); env(og, t, 1.4, 0.008, 1.2); o.connect(og).connect(out); o.start(t); o.stop(t + 1.3);
+    };
+    const tick = () => { // defuse kit: a small mechanical click
+        const a = audio(); if (!a) return; const t = a.currentTime;
+        const c = a.createBufferSource(); c.buffer = noise(); const bp = a.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2400 + Math.random() * 900; bp.Q.value = 6;
+        const g = a.createGain(); env(g, t, 0.5, 0.002, 0.04); c.connect(bp).connect(g).connect(out); c.start(t, Math.random()); c.stop(t + 0.06);
+    };
+    const chime = () => { // defused: two clean rising notes
+        const a = audio(); if (!a) return; const t = a.currentTime;
+        [[880, 0], [1320, 0.11]].forEach(([f, at]) => { const o = a.createOscillator(), g = a.createGain(); o.type = 'sine'; o.frequency.value = f; env(g, t + at, 0.22, 0.01, 0.5); o.connect(g).connect(out); o.start(t + at); o.stop(t + at + 0.6); });
+    };
+
+    /* ---------- visuals ---------- */
+    let fx = null, ring = null, led = null;
+    const layer = (df) => {
+        if (!fx) { fx = document.createElement('div'); fx.className = 'bomb-fx'; fx.setAttribute('aria-hidden', 'true'); fx.innerHTML = '<i class="bf-vig"></i><i class="bf-flash"></i>'; document.body.append(fx); }
+        fx.classList.toggle('df', !!df); return fx;
+    };
+    const vig = () => fx.firstChild, flash = () => fx.lastChild;
+    const makeRing = (x, y, df) => {
+        ring?.remove(); ring = document.createElement('div'); ring.className = 'c4' + (df ? ' df' : ''); ring.setAttribute('aria-hidden', 'true');
+        ring.innerHTML = '<b></b>'; led = ring.firstChild; ring.style.translate = `${x}px ${y}px`; document.body.append(ring);
+        ring.animate([{ opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1 }], { duration: 260, easing: 'cubic-bezier(.3,1.4,.5,1)', fill: 'forwards' });
+    };
+    const blink = (ms = 70) => { if (!led) return; led.classList.add('on'); const l = led; setTimeout(() => l.classList.remove('on'), ms); };
+    let shakeEls = [];
+    const setShake = (x, y) => { const v = x || y ? `${x.toFixed(2)}px ${y.toFixed(2)}px` : ''; shakeEls.forEach((el) => { el.style.translate = v; }); };
+    const wobble = (t, amp, ph) => [amp * (Math.sin(t * 0.047 + ph) * 0.6 + Math.sin(t * 0.083 + ph * 2) * 0.4), amp * (Math.sin(t * 0.061 + ph * 3) * 0.6 + Math.sin(t * 0.097 + ph) * 0.4)];
+    const banner = (ct) => {
+        document.querySelector('.round-end')?.remove();
+        const b = document.createElement('div'); b.className = 'round-end' + (ct ? ' ct' : ''); b.setAttribute('role', 'status');
+        b.innerHTML = ct ? '<small>Bomb has been defused</small><b>Counter-Terrorists win</b>' : '<small>Bomb has exploded</small><b>Terrorists win</b>';
+        document.body.append(b);
+        const calm = M.calm();
+        b.animate([{ opacity: 0, transform: `translateY(${calm ? 0 : -14}px)` }, { opacity: 1, transform: 'none' }], { duration: 520, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'both' });
+        setTimeout(() => { b.animate([{ opacity: 1 }, { opacity: 0, transform: `translateY(${calm ? 0 : -8}px)` }], { duration: 600, easing: 'ease-in', fill: 'forwards' }).onfinish = () => b.remove(); }, 3000);
+    };
+    const shock = (x, y, df) => {
+        if (M.calm()) return;
+        const s = document.createElement('div'); s.className = 'shock' + (df ? ' df' : ''); s.style.translate = `${x}px ${y}px`; document.body.append(s);
+        const k = Math.hypot(innerWidth, innerHeight) / 20 * (df ? 0.6 : 1.1);
+        s.animate([{ scale: 0.4, opacity: 1 }, { scale: k, opacity: 0 }], { duration: df ? 800 : 1000, easing: 'cubic-bezier(.15,.7,.3,1)' }).onfinish = () => s.remove();
+    };
+    const jolt = (x, y, strength) => { // every visible card gets knocked and settles, the nearest first
+        if (M.calm()) return;
+        document.querySelectorAll(JOLT).forEach((el) => {
+            const r = el.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight || !r.width) return;
+            const d = Math.hypot(r.left + r.width / 2 - x, r.top + r.height / 2 - y);
+            const f = clamp(1.25 - d / 1400, 0.35, 1) * strength, rot = (Math.random() < 0.5 ? -1 : 1) * (0.9 + Math.random() * 1.1) * f;
+            el.animate([{ rotate: '0deg', scale: 1 }, { rotate: rot + 'deg', scale: 1 - 0.035 * f, offset: 0.14 }, { rotate: -rot * 0.5 + 'deg', scale: 1 + 0.012 * f, offset: 0.38 }, { rotate: rot * 0.18 + 'deg', scale: 1 - 0.003 * f, offset: 0.66 }, { rotate: '0deg', scale: 1 }],
+                { duration: 1100, delay: Math.min(d / 2.4, 280), easing: 'cubic-bezier(.25,.6,.35,1)' });
+        });
+    };
+
+    /* ---------- the hold ---------- */
+    let hold = null, busy = false, swallowUntil = 0;
+    addEventListener('click', (e) => { if (busy || now() < swallowUntil) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+    addEventListener('contextmenu', (e) => { if (hold || busy) e.preventDefault(); }, true);
+    addEventListener('dragstart', (e) => { if (hold && now() - hold.t0 > ARM) e.preventDefault(); }, true);
+    addEventListener('selectstart', (e) => { if (hold && (hold.touch || now() - hold.t0 > ARM)) e.preventDefault(); }, true);
+
+    const ringPos = (h) => [h.x, h.y - (h.touch ? 56 : 0)];          // above the finger on touch screens
+    document.addEventListener('pointerdown', (e) => {
+        if (busy || hold || e.button !== 0 || !e.isPrimary) return;
+        const el = e.target.closest?.(SEL); if (!el || e.target.closest(SKIP)) return;
+        const touch = e.pointerType !== 'mouse';
+        hold = { el, x: e.clientX, y: e.clientY, id: e.pointerId, t0: now(), touch, df: isT(), live: false, nextBeep: 0, ph: Math.random() * 6 };
+        if (touch) root.classList.add('planting');
+        audio(); preload();
+        hold.raf = requestAnimationFrame(step);
+    });
+    addEventListener('pointermove', (e) => { if (hold && e.pointerId === hold.id && Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 12) cancel(); }, { passive: true });
+    addEventListener('pointerup', (e) => { if (hold && e.pointerId === hold.id) cancel(); if (busy) swallowUntil = now() + 450; }, true);
+    addEventListener('pointercancel', (e) => { if (hold && e.pointerId === hold.id) cancel(); }, true);
+    addEventListener('blur', () => hold && cancel());
+    document.addEventListener('visibilitychange', () => document.hidden && hold && cancel());
+
+    function step() {
+        const h = hold; if (!h) return;
+        const t = now() - h.t0;
+        if (t >= ARM && !h.live) {        // it's a hold, not a click: show the bomb
+            h.live = true; root.classList.add('planting'); M.idle?.hush?.(6000);
+            shakeEls = [...(document.querySelector('.sidebar')?.children || []), document.querySelector('main.content')].filter(Boolean);
+            const r = h.el.getBoundingClientRect(); h.depth = Math.min(0.045, 22 / Math.max(r.width, r.height, 1));   // same felt squeeze on small and big cards
+            layer(h.df); vig().getAnimations().forEach((a) => a.cancel());
+            const [rx, ry] = ringPos(h); makeRing(rx, ry, h.df);
+        }
+        if (h.live) {
+            const p = clamp((t - ARM) / (PLANT - ARM), 0, 1);
+            ring.style.setProperty('--p', p.toFixed(4));
+            h.el.style.scale = (1 - h.depth * ease(p)).toFixed(4);
+            let pulse = 0;
+            if (!h.df) {
+                if (t >= h.nextBeep) { beep(); blink(); h.lastBeep = t; h.nextBeep = t + 520 - 330 * Math.pow(p, 1.2); }
+                pulse = Math.max(0, 1 - (t - h.lastBeep) / 180) * 0.25;
+                vig().style.opacity = (0.5 * Math.pow(p, 1.4) + pulse * p).toFixed(3);
+                const amp = M.calm() ? 0 : clamp((p - 0.3) / 0.7, 0, 1) * (M.soft() ? 1.6 : 2.2);
+                setShake(...wobble(t, amp, h.ph));
+            } else {
+                if (t >= h.nextBeep) { tick(); h.nextBeep = t + 105 + Math.random() * 40; }
+                vig().style.opacity = (0.45 * p).toFixed(3);
+            }
+            if (p >= 1) { hold = null; (h.df ? defuse : arm)(h); return; }
+        }
+        h.raf = requestAnimationFrame(step);
+    }
+
+    const release = (el, s) => { // the held card springs back
+        el.style.scale = '';
+        el.animate([{ scale: s }, { scale: 1.02, offset: 0.45 }, { scale: 1 }], { duration: 420, easing: 'cubic-bezier(.3,.7,.4,1)' });
+    };
+    function cancel() {
+        const h = hold; if (!h) return; hold = null;
+        cancelAnimationFrame(h.raf); root.classList.remove('planting');
+        if (!h.live) return;
+        swallowUntil = now() + 450;      // they were planting, not clicking
+        const s = parseFloat(h.el.style.scale) || 1; h.el.style.scale = '';
+        h.el.animate([{ scale: s }, { scale: 1 }], { duration: 320, easing: 'cubic-bezier(.3,1.5,.5,1)' });
+        setShake(0, 0);
+        const r = ring; ring = null; led = null;
+        r?.animate([{ opacity: 1 }, { opacity: 0, scale: 0.7 }], { duration: 220, easing: 'ease-in', fill: 'forwards' }).finished.then(() => r.remove(), () => r.remove());
+        const v = vig(), o = parseFloat(v.style.opacity) || 0; v.style.opacity = 0;
+        v.animate([{ opacity: o }, { opacity: 0 }], { duration: 320, easing: 'ease-out' });
+    }
+
+    function arm(h) { // planted: no going back. tttttt... d ... BOOM
+        busy = true; M.idle?.hush?.(7000);
+        const s = parseFloat(h.el.style.scale) || 1; release(h.el, s);
+        const gaps = [150, 130, 112, 98, 86, 76, 68, 61, 55, 50, 46, 43];
+        let at = 0; gaps.forEach((g) => { beep(at / 1000); setTimeout(() => blink(Math.min(60, g * 0.6)), at); at += g; });
+        beep(at / 1000, 0.42, 0.24); setTimeout(() => led?.classList.add('on'), at);
+        const bang = at + 560, t0 = now();
+        const v = vig(); const v0 = parseFloat(v.style.opacity) || 0.5;
+        (function ramp() {           // final second: the room closes in
+            const t = now() - t0; if (t >= bang) return;
+            const k = t / bang;
+            v.style.opacity = (v0 + (0.92 - v0) * k).toFixed(3);
+            setShake(...wobble(now(), M.calm() ? 0 : (M.soft() ? 1.6 : 2.2) + k * (M.soft() ? 2.4 : 3.4), h.ph));
+            requestAnimationFrame(ramp);
+        })();
+        setTimeout(() => explode(h), bang);
+    }
+
+    function explode(h) {
+        const [x, y] = ringPos(h), calm = M.calm(), soft = M.soft();
+        boom();
+        root.classList.remove('planting');
+        ring?.remove(); ring = null; led = null;
+        const f = flash(); fx.style.setProperty('--bx', x + 'px'); fx.style.setProperty('--by', y + 'px');
+        const peak = calm ? 0.55 : 1;
+        f.animate([{ opacity: 0 }, { opacity: peak, offset: 0.03 }, { opacity: peak, offset: 0.1 }, { opacity: 0 }], { duration: calm ? 1200 : 1900, easing: 'cubic-bezier(.3,0,.4,1)' });
+        setTimeout(() => setSide(true), 60);   // the whole site swaps under the flash
+        const v = vig(); const vo = parseFloat(v.style.opacity) || 0.9; v.style.opacity = 0;
+        v.animate([{ opacity: vo }, { opacity: 0 }], { duration: 2000, easing: 'ease-out' });
+        shock(x, y, false);
+        setTimeout(() => jolt(x, y, soft ? 0.6 : 1), 40);
+        const t0 = now(), A = calm ? 0 : soft ? 9 : 15;
+        (function quake() {
+            const t = now() - t0;
+            if (t > 2300 || !A) { setShake(0, 0); return; }
+            setShake(...wobble(t * 1.3, A * Math.exp(-t / 430), h.ph));
+            requestAnimationFrame(quake);
+        })();
+        setTimeout(() => banner(false), 650);
+        setTimeout(() => { busy = false; }, 2400);
+    }
+
+    function defuse(h) {
+        busy = true; M.idle?.hush?.(4000);
+        const [x, y] = ringPos(h), calm = M.calm();
+        chime();
+        root.classList.remove('planting');
+        const s = parseFloat(h.el.style.scale) || 1; release(h.el, s);
+        const r = ring; ring = null; led = null;
+        r?.animate([{ opacity: 1, scale: 1 }, { opacity: 0, scale: 1.5 }], { duration: 380, easing: 'ease-out', fill: 'forwards' }).finished.then(() => r.remove(), () => r.remove());
+        const f = flash(); fx.style.setProperty('--bx', x + 'px'); fx.style.setProperty('--by', y + 'px');
+        f.animate([{ opacity: 0 }, { opacity: calm ? 0.4 : 0.75, offset: 0.08 }, { opacity: 0 }], { duration: 1100, easing: 'cubic-bezier(.3,0,.4,1)' });
+        setTimeout(() => setSide(false), 70);
+        const v = vig(); const vo = parseFloat(v.style.opacity) || 0.45; v.style.opacity = 0;
+        v.animate([{ opacity: vo }, { opacity: 0 }], { duration: 900, easing: 'ease-out' });
+        shock(x, y, true);
+        setTimeout(() => banner(true), 380);
+        setTimeout(() => { busy = false; }, 1200);
+    }
+})();
+
+
+// the page is hidden from the first paint (class set in <head>) until this script has set up the entrances,
+// so the full page never flashes before it animates in
+requestAnimationFrame(() => document.documentElement.classList.remove('wave-boot'));
