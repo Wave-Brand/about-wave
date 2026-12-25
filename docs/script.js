@@ -83,15 +83,20 @@ identityBadge?.addEventListener("click", () => {
     const isFlipped = identityBadge.classList.toggle("is-flipped");
     identityBadge.setAttribute("aria-pressed", String(isFlipped));
     if (window.Motion?.calm?.()) return;
-    const lift = !isFlipped && identityBadge.matches(":hover") && matchMedia("(hover: hover)").matches ? "translateY(-2px) " : "";
+    const lift = "";   // the hover lift is a separate `translate` in CSS, so the flip never has to bake it in
     identityBadge.classList.add("is-turning");
     const a0 = from ?? (isFlipped ? 0 : 180), a1 = isFlipped ? 180 : 0;
-    const dur = from === null ? 780 : Math.round(260 + 520 * Math.min(1, Math.abs(a1 - a0) / 180));   // shorter way left = quicker
-    flipAnim = card.animate(flipFrames(a0, a1, lift, from !== null), { duration: dur, easing: "linear" });
+    // phones/tablets: a quicker, calm turn with no wobble and no blur (blur + springs are heavy on phone GPUs)
+    const calmFlip = !!window.Motion?.soft?.();
+    const full = calmFlip ? 560 : 780;
+    const dur = from === null ? full : Math.round(full * 0.33 + full * 0.67 * Math.min(1, Math.abs(a1 - a0) / 180));   // shorter way left = quicker
+    flipAnim = calmFlip
+        ? card.animate([{ transform: `${lift}rotateY(${a0}deg)` }, { transform: `${lift}rotateY(${a1}deg)` }], { duration: dur, easing: from === null ? "cubic-bezier(.45,.05,.25,1)" : "cubic-bezier(.2,.6,.3,1)" })
+        : card.animate(flipFrames(a0, a1, lift, from !== null), { duration: dur, easing: "linear" });
     const done = flipAnim;
     flipAnim.onfinish = () => { if (flipAnim === done) identityBadge.classList.remove("is-turning"); };
     // light motion blur: builds with speed, peaks edge-on (~150ms), gone well before it settles
-    flipBlur = [...identityBadge.querySelectorAll(".badge-face")].map((f) => f.animate(
+    flipBlur = calmFlip ? [] : [...identityBadge.querySelectorAll(".badge-face")].map((f) => f.animate(
         [{ filter: "blur(0px)" }, { filter: "blur(1.6px)", offset: 0.19 }, { filter: "blur(0px)", offset: 0.45 }, { filter: "blur(0px)" }],
         { duration: dur, easing: "linear" }));
     // phones/tablets: the card changes height (front is short, stats are tall). Do it around the edge-on moment, while the
@@ -531,6 +536,10 @@ document.querySelectorAll(".socials").forEach((strip) => {
     const lerp = (a, b, t) => a + (b - a) * t;
     const FPS = 60;
     const calm = () => !M.full;
+    // phones + tablets get the same motion, calmer: about half the bounce and smoother easing (desktop keeps the full spring)
+    const softMQ = matchMedia('(hover: none), (max-width: 980px)');
+    const soft = () => softMQ.matches;
+    M.soft = soft;
     M.calm = calm;
 
     /* ---------- glide with squeeze + inertial bounce (same maths as the social strip) ---------- */
@@ -540,10 +549,10 @@ document.querySelectorAll(".socials").forEach((strip) => {
     M.glideFrames = (x0, x1, o = {}) => {
         const d = x1 - x0;
         const dur = o.dur ?? clamp(0.2 + Math.abs(d) / 1200, 0.2, 0.46);
-        const AMP = o.amp ?? 3.6, F = 2.4, DEC = 4.4, BT = 0.8;
+        const AMP = (o.amp ?? 3.6) * (soft() ? 0.45 : 1), F = 2.4, DEC = soft() ? 5.5 : 4.4, BT = soft() ? 0.6 : 0.8;
         const vmax = o.vmax ?? 300;
         const vEnd = clamp((d * END) / dur, -vmax, vmax);
-        const hop = clamp(Math.abs(d) / 48, 0.6, 1.1), q = o.q ?? 1;   // q scales the squeeze (wide buttons want less)
+        const hop = clamp(Math.abs(d) / 48, 0.6, 1.1), q = (o.q ?? 1) * (soft() ? 0.5 : 1);   // q scales the squeeze (wide buttons want less)
         const frames = [];
         const N = Math.ceil((dur + BT) * FPS);
         for (let i = 0; i <= N; i++) {
@@ -581,7 +590,7 @@ document.querySelectorAll(".socials").forEach((strip) => {
     /* ---------- squash & stretch pulse (negative a = squash first, positive = stretch first) ---------- */
     M.pop = (el, o = {}) => {
         if (calm() || !el) return;
-        const A = o.a ?? 0.3, F = o.f ?? 2.6, DEC = o.d ?? 5.5, T = o.t ?? 0.9, base = o.base ?? '';
+        const S = soft(), A = (o.a ?? 0.3) * (S ? 0.5 : 1), F = o.f ?? 2.6, DEC = (o.d ?? 5.5) * (S ? 1.3 : 1), T = (o.t ?? 0.9) * (S ? 0.8 : 1), base = o.base ?? '';
         const kf = [];
         const N = Math.ceil(T * FPS);
         for (let i = 0; i <= N; i++) {
@@ -599,6 +608,15 @@ document.querySelectorAll(".socials").forEach((strip) => {
         if (calm()) return;
         // same rise / overshoot / settle, but movement only: any scale makes the browser draw text stretched and then
         // re-sharpen it when the animation ends (that "camera refocus"). Pure movement keeps text drawn at full sharpness.
+        if (soft()) {
+            const ys = Math.round(y * 0.7);
+            el.animate([
+                { opacity: 0, transform: `translateY(${ys}px)`, offset: 0 },
+                { opacity: 1, transform: `translateY(${-Math.max(1, Math.round(ys * 0.05))}px)`, offset: 0.7 },
+                { opacity: 1, transform: 'translateY(0)', offset: 1 },
+            ], { duration: Math.round((o.dur ?? 780) * 0.85), delay: o.delay ?? 0, easing: 'cubic-bezier(0.25,0.8,0.3,1)', fill: 'backwards' });
+            return;
+        }
         el.animate([
             { opacity: 0, transform: `translateY(${Math.round(y)}px)`, offset: 0 },
             { opacity: 1, transform: `translateY(${-Math.round(y * 0.16)}px)`, offset: 0.62 },
@@ -1282,7 +1300,7 @@ document.querySelectorAll(".socials").forEach((strip) => {
                 return;
             }
             glass.style.removeProperty('width'); glass.style.removeProperty('top');
-            if (animate) M.playGlide(glass, l.offsetTop, { axis: 'y', q: 0.5, vmax: 300 });
+            if (animate) M.playGlide(glass, l.offsetTop, { axis: 'y', q: 0.35, vmax: 220, amp: 2 });
             else { glass._glide?.cancel(); glass.style.transform = `translate3d(0,${l.offsetTop}px,0)`; }
         };
         place(cur, false);
@@ -1324,7 +1342,7 @@ document.querySelectorAll(".socials").forEach((strip) => {
             if (i === cur) { M.pop(l, { a: -0.08, t: 0.5 }); return; }
             cur = i;
             place(i, true);
-            M.pop(l, { a: -0.16, t: 0.85, base: hover });
+            M.pop(l, { a: -0.07, t: 0.6, base: hover });   // wide buttons: a light squash, so it doesn't fight the gliding highlight
 
         }));
     }

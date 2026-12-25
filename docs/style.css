@@ -1960,3 +1960,14 @@ a.c-faceit {color:var(--text);text-decoration:none}
     .tl-curve .tl-lab p {font-size:clamp(.78rem,.45rem + .4cqi,1.1rem)}
     .tl-curve .tl-lab time {font-size:clamp(.64rem,.42rem + .3cqi,.9rem);padding:clamp(2px,.15cqi,4px) clamp(9px,.55cqi,13px)}
 }
+
+/* phones + tablets: the slow "breathing" full-screen glow holds still (it costs GPU time on every scroll frame) */
+@media (hover:none), (max-width:980px) {body::after {animation:none;opacity:.55}}
+
+/* desktop card hover lift lives on `translate`, separate from the flip's `transform`: it eases up/down on its own whenever
+   the mouse arrives or leaves -- before, during or after a flip -- so the card never snaps down after closing */
+@media (hover:hover) {
+    .badge-card {transition:translate .4s cubic-bezier(.22,1,.36,1)}
+    .identity-badge:hover .badge-card,.identity-badge:focus-visible .badge-card {transform:none;translate:0 -2px}
+    .identity-badge.is-flipped:hover .badge-card,.identity-badge.is-flipped:focus-visible .badge-card {transform:rotateY(180deg)}
+}
