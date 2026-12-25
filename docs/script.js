@@ -206,6 +206,12 @@ function switchPage(target) {
     let from = 1;
     if (pageOut) { from = parseFloat(getComputedStyle(pageOut.effect.target).opacity) || 0; pageOut.cancel(); pageOut = null; }
     const show = () => {
+        // start the new page at its top: never land in the empty space below a short page.
+        // Desktop: the very top. Phones/tablets (menu sits above the content): just high enough that the menu shows.
+        const stacked = matchMedia("(max-width: 980px)").matches;
+        const navEl = document.querySelector(".nav");
+        const top = stacked && navEl ? Math.max(0, navEl.getBoundingClientRect().top + scrollY - 12) : 0;
+        if (scrollY > top) window.scrollTo({ top, behavior: "instant" });
         sections.forEach((section) => section.classList.remove("active"));
         next?.classList.add("active");
         if (target === "about") window.Motion?.timelineRelayout?.();   // the timeline measured itself while hidden
@@ -709,29 +715,19 @@ document.querySelectorAll(".socials").forEach((strip) => {
         const items = [...panel.querySelectorAll(o.items || '.section-intro, .settings-group > h3, .settings-subtitle, .settings-row, .game-empty > *, .card')]
             .filter((el) => el.offsetParent !== null);
         if (calm()) return;
-        const cards = !!panel.querySelector('.card');            // gear cards are big: a slower beat and a longer rise
+        // ONE wave for every panel (Settings rows and Gear cards alike): each item starts when a calm front, travelling
+        // down the panel at a fixed speed in px/ms (with a slight lean to the right), reaches its top-left corner.
+        // Timing comes from where an item sits, not how many items there are -- so big gear cards and thin settings
+        // rows move at the same pace. Items below the screen are simply there (no scroll reveal on reference pages).
         const S = soft();
-        const base = o.delay ?? 90, step = o.step ?? (cards ? (S ? 32 : 45) : (S ? 16 : 32)), cap = S ? 300 : 560;
-        o = { ...o, y: o.y ?? (cards ? 18 : 14) };
-        let k = 0;
-        if (cards) {
-            // gear cards are big photo cards: a calm entrance, row by row (a soft offset across each row, then a pause
-            // before the next row) -- the quick per-item cascade that suits thin settings rows felt too strong here
-            const tops = [...new Set(items.map((el) => Math.round(el.offsetTop)))].sort((a, b) => a - b);
-            const colOf = new Map(); tops.forEach((t) => items.filter((el) => Math.round(el.offsetTop) === t).forEach((el, i) => colOf.set(el, i)));
-            const maxCols = Math.max(1, ...tops.map((t) => items.filter((el) => Math.round(el.offsetTop) === t).length));
-            items.forEach((el) => {
-                if (el.getBoundingClientRect().top >= innerHeight + 40) return;
-                const row = tops.indexOf(Math.round(el.offsetTop)), col = colOf.get(el) || 0;
-                const colStep = S ? 35 : 55, rowStep = (maxCols - 1) * colStep + (S ? 90 : 110);   // a row finishes its sweep before the next starts
-                M.enter(el, { delay: base + Math.min(row * rowStep + col * colStep, S ? 420 : 900), y: o.y, dur: S ? 520 : 640, calm: true });
-            });
-            return;
-        }
+        const V = S ? 4.4 : 2.2, LEAN = 0.25, cap = S ? 300 : 560;
+        const base = o.delay ?? 90, y = o.y ?? 14, dur = S ? 500 : 560;
+        const P = panel.getBoundingClientRect();
         items.forEach((el) => {
-            // anything whose top is on screen plays now (+40px: the panel itself is still lifted by its own entrance while
-            // we measure); only rows fully below the screen wait for the scroll reveal -- no gap where a row stays hidden
-            if (el.getBoundingClientRect().top < innerHeight + 40) M.enter(el, { delay: base + Math.min(k++ * step, cap), y: o.y ?? 14, dur: 520 });
+            const r = el.getBoundingClientRect();
+            if (r.top >= innerHeight + 40) return;       // +40px: the panel is still lifted by its own entrance while we measure
+            const d = Math.max(0, r.top - P.top) + Math.max(0, r.left - P.left) * LEAN;
+            M.enter(el, { delay: base + Math.min(d / V, cap), y, dur, calm: true });
         });
     };
 
@@ -1351,7 +1347,10 @@ document.querySelectorAll(".socials").forEach((strip) => {
 (() => {
     const M = window.Motion;
     M.reveal(document.querySelectorAll('.c-head, .c-frame, .c-tags, .c-body, .c-pill, .c-journey, .c-outro'), { stagger: 90, y: 24 });
-    document.querySelectorAll('.c-tags li').forEach((t) => t.addEventListener('pointerenter', () => M.pop(t, { a: 0.3, t: 0.6 })));
+    document.querySelectorAll('.c-tags li').forEach((t) => {
+        t.addEventListener('pointerenter', () => M.pop(t, { a: 0.3, t: 0.6 }));
+        t.addEventListener('pointerdown', () => { t.getAnimations().forEach((a) => a.cancel()); M.pop(t, { a: 0.3, t: 0.6 }); });   // a press plays the same exaggerated squash-pop, fresh from the start
+    });
     M.timeline(document.getElementById('cTimeline'), { tabs: document.querySelector('#cJourney .ab-tabs'), pager: document.getElementById('cPager') });
     document.querySelector(`#cDays span[data-d="${new Date().getDay()}"]`)?.classList.add('today');
     document.querySelectorAll('#cDays span').forEach((d) => d.addEventListener('pointerenter', () => M.pop(d.querySelector('.mk'), { a: 0.22, t: 0.6 })));   // a small, calm nudge of the day's marker
@@ -1410,8 +1409,8 @@ document.querySelectorAll(".socials").forEach((strip) => {
             const tops = [...sec.querySelectorAll(':scope > .section-title, :scope > .settings-head, :scope > .gear-head, :scope > .panel')].filter((el) => el.offsetParent !== null && !el.hidden);
             let t = 0;
             tops.forEach((el) => {
-                const big = el.classList.contains('panel') && !!el.querySelector('.card');   // the gear panel: calm entrance
-                M.enter(el, { delay: t, y: big ? 14 : 20, dur: big ? 620 : 560, calm: big });
+                const panel = el.classList.contains('panel');   // Settings and Gear panels enter exactly alike
+                M.enter(el, { delay: t, y: panel ? 14 : 20, dur: panel ? 600 : 560 });
                 if (el.classList.contains('panel')) M.enterPanel(el, { delay: t + 110 });
                 t += 70;
             });
@@ -1601,10 +1600,23 @@ function glideHeight(el, h0) {
 
     /* ---------- side (theme) ---------- */
     const img = document.querySelector('.profile-img');
-    const CT_SRC = img?.getAttribute('src') || '', T_SRC = CT_SRC.replace('profile.jpg', 'profile_t.jpg?v=2');
+    // full addresses, resolved once at load: switching pages changes the URL (/settings/, /gear/), and a relative
+    // "profile.jpg" set later would then point into that folder and break
+    const CT_SRC = img?.src || '', T_SRC = CT_SRC ? new URL('profile_t.jpg?v=2', CT_SRC).href : '';
     const store = (v) => { try { v === undefined ? 0 : v ? sessionStorage.setItem('wave-side', v) : sessionStorage.removeItem('wave-side'); return sessionStorage.getItem('wave-side'); } catch (e) { return null; } };
     const isT = () => root.classList.contains('t-side');
-    const setSide = (t) => { root.classList.toggle('t-side', t); if (img && T_SRC !== CT_SRC) img.src = t ? T_SRC : CT_SRC; store(t ? 't' : ''); };
+    const setSide = (t) => {
+        root.classList.toggle('t-side', t); store(t ? 't' : '');
+        if (!img || !T_SRC) return;
+        const want = t ? T_SRC : CT_SRC;
+        if (img.src === want) return;
+        // swap only once the new picture is ready, so the card never shows a broken or empty image
+        const pre = new Image();
+        pre.onload = () => { if (root.classList.contains('t-side') === t) img.src = want; };
+        pre.onerror = () => { if (!t) img.src = CT_SRC; };
+        pre.src = want;
+        if (pre.complete && pre.naturalWidth) img.src = want;
+    };
     if (store() === 't') setSide(true);
     const preload = () => { if (T_SRC && !preload.done) { preload.done = 1; const i = new Image(); i.src = T_SRC; } };
 
@@ -1700,7 +1712,8 @@ function glideHeight(el, h0) {
 
     /* ---------- the hold ---------- */
     let hold = null, busy = false, swallowUntil = 0;
-    addEventListener('click', (e) => { if (busy || now() < swallowUntil) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+    // only the click that ends a hold is swallowed (pointerup sets swallowUntil); the site stays fully clickable during the boom
+    addEventListener('click', (e) => { if (now() < swallowUntil) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
     addEventListener('contextmenu', (e) => { if (hold || busy) e.preventDefault(); }, true);
     addEventListener('dragstart', (e) => { if (hold && now() - hold.t0 > ARM) e.preventDefault(); }, true);
     addEventListener('selectstart', (e) => { if (hold && (hold.touch || now() - hold.t0 > ARM)) e.preventDefault(); }, true);
@@ -1716,7 +1729,9 @@ function glideHeight(el, h0) {
         hold.raf = requestAnimationFrame(step);
     });
     addEventListener('pointermove', (e) => { if (hold && e.pointerId === hold.id && Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 12) cancel(); }, { passive: true });
-    addEventListener('pointerup', (e) => { if (hold && e.pointerId === hold.id) cancel(); if (busy) swallowUntil = now() + 450; }, true);
+    // the finger / button that planted the bomb may still be down when it arms: swallow only ITS release click
+    let armedId = null;
+    addEventListener('pointerup', (e) => { if (hold && e.pointerId === hold.id) cancel(); if (armedId !== null && e.pointerId === armedId) { swallowUntil = now() + 450; armedId = null; } }, true);
     addEventListener('pointercancel', (e) => { if (hold && e.pointerId === hold.id) cancel(); }, true);
     addEventListener('blur', () => hold && cancel());
     document.addEventListener('visibilitychange', () => document.hidden && hold && cancel());
@@ -1770,7 +1785,7 @@ function glideHeight(el, h0) {
     }
 
     function arm(h) { // planted: no going back. tttttt... d ... BOOM
-        busy = true; M.idle?.hush?.(7000);
+        busy = true; armedId = h.id; M.idle?.hush?.(7000);
         const s = parseFloat(h.el.style.scale) || 1; release(h.el, s);
         const gaps = [150, 130, 112, 98, 86, 76, 68, 61, 55, 50, 46, 43];
         let at = 0; gaps.forEach((g) => { beep(at / 1000); setTimeout(() => blink(Math.min(60, g * 0.6)), at); at += g; });
@@ -1812,7 +1827,7 @@ function glideHeight(el, h0) {
     }
 
     function defuse(h) {
-        busy = true; M.idle?.hush?.(4000);
+        busy = true; armedId = h.id; M.idle?.hush?.(4000);
         const [x, y] = ringPos(h), calm = M.calm();
         chime();
         root.classList.remove('planting');

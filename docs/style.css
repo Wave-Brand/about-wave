@@ -2229,6 +2229,10 @@ body:not(.dark) .c-days span {background:rgba(255,255,255,.65)}
 .c-days span {transition:transform .45s cubic-bezier(.3,1.35,.5,1),border-color .3s ease,background .3s ease}
 .c-days span:active {transform:translateY(-1px) scale(.93,.9);transition-duration:.1s,.3s,.3s;transition-timing-function:ease-out}
 
+/* tags (AWP / Mirage / Callouts) are squeezable: a press plays the same springy squash-pop as hover (in script.js) */
+.c-tags li {cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.c-tags li:active {background:var(--accent-soft)}
+
 /* first paint: hide the page until script.js has prepared its entrance (failsafe: show it anyway after 3s) */
 html.js.wave-boot .section.active {opacity:0;animation:bootShow 0s linear 3s forwards}
 @keyframes bootShow {to {opacity:1}}
