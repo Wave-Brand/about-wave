@@ -19,7 +19,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Sora:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../style.css?v=14">
+    <link rel="stylesheet" href="../style.css?v=24">
 </head>
 <body class="dark">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -41,7 +41,7 @@
                             <div class="username">@Wave</div>
                             <p class="bio">Ambitious FPS player building a gaming-focused brand across YouTube, Twitch, and short-form content.</p>
                         </div>
-                        <span class="badge-hint">Tap to view player card</span>
+                        <span class="badge-hint"><span class="bh-full">Tap to view player card</span><span class="bh-short" aria-hidden="true">Stats</span></span>
                     </div>
 
                     <div class="badge-face badge-back">
@@ -56,11 +56,12 @@
                             </div>
                             <div class="player-tag">
                                 <span>Peak ELO</span>
-                                <strong>3150</strong>
+                                <strong>3209</strong>
                             </div>
-                            <div class="player-tag">
+                            <div class="player-tag player-tag-team">
                                 <span>Team</span>
-                                <strong>Open for Team</strong>
+                                <strong>Gunrunners</strong>
+                                <img src="../gunrunners_logo.png" alt="Gunrunners logo" class="team-logo">
                             </div>
                         </div>
                         <span class="badge-hint badge-hint-back">Tap to flip back</span>
@@ -78,7 +79,7 @@
                 <a href="https://www.tiktok.com/@wave_l7" target="_blank" rel="noreferrer" aria-label="TikTok" title="TikTok">
                     <svg class="social-icon" viewBox="0 0 201 201" aria-hidden="true"><use href="#ico-tiktok"></use></svg>
                 </a>
-                <a href="https://x.com/wave_ll7?s=21&t=BufkbjyhLS3uzWWzU3MtsQ" target="_blank" rel="noreferrer" aria-label="X" title="X">
+                <a href="https://x.com/wave_ll7" target="_blank" rel="noreferrer" aria-label="X" title="X">
                     <svg class="social-icon" viewBox="0 0 201 201" aria-hidden="true"><use href="#ico-x"></use></svg>
                 </a>
                 <a href="https://www.faceit.com/en/players/Wave_l7" target="_blank" rel="noreferrer" aria-label="FACEIT" title="FACEIT">
@@ -87,9 +88,9 @@
             </div>
 
             <nav class="nav">
-                <a class="nav-link" data-section="about" href="../">About Me</a>
-                <a class="nav-link" data-section="settings" href="../settings/">My Game Settings</a>
-                <a class="nav-link active" data-section="gear" aria-current="page" href="../gear/">My Gear</a>
+                <a class="nav-link" data-section="about" href="../"><svg class="nl-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg><span class="nl-full">About Me</span><span class="nl-short" aria-hidden="true">About</span></a>
+                <a class="nav-link" data-section="settings" href="../settings/"><svg class="nl-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span class="nl-full">My Game Settings</span><span class="nl-short" aria-hidden="true">Settings</span></a>
+                <a class="nav-link active" data-section="gear" aria-current="page" href="../gear/"><svg class="nl-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="6"/><path d="M12 7v4"/></svg><span class="nl-full">My Gear</span><span class="nl-short" aria-hidden="true">Gear</span></a>
             </nav>
 
             <button id="themeToggle" aria-label="Toggle theme"></button>
@@ -107,14 +108,14 @@
             <span class="c-glow" aria-hidden="true"></span>
             <div class="c-img">
                 <!-- <svg viewBox="0 0 120 150" aria-hidden="true"><circle cx="60" cy="58" r="26"/><path d="M12 150c2-36 22-54 48-54s46 18 48 54"/></svg>-->
-                <img src="../pfp.png" alt="Liam"> 
-                <span>Your photo</span>
+                <img class="ph-d" src="../liam_desktop.jpg" alt="Liam" width="720" height="960"><img class="ph-t" src="../liam_tablet.jpg" alt="Liam" width="420" height="420"><img class="ph-p" src="../liam_phone.jpg" alt="Liam" width="260" height="260">
+                <!--<span>Your photo</span>-->
             </div>
         </figure>
         <ul class="c-tags"><li>AWP</li><li>Mirage</li><li>Callouts</li></ul>
         <div class="c-body">
-            <p>I started playing games at a very young age and got hooked on FPS titles through Call of Duty 2 and Call of Duty 4. But I really fell in love with the genre when I stepped into the CS:GO territory. Now I’m actively pursuing the highest level of gameplay, constantly improving while also maintaining that "fun" in games.</p>
-            <blockquote>Your time is limited, so don’t waste it living someone else’s life.</blockquote>
+            <p>I started playing games at a very young age and got hooked on FPS titles through Call of Duty 2 and Call of Duty 4. But I really fell in love with the genre when I stepped into the CS:GO territory. Now I’m actively pursuing the highest level of gameplay, constantly improving while also maintaining that “fun” in games.</p>
+            <blockquote>Learn from everyone. Copy no one. And always play your own game.</blockquote>
         </div>
 
     <section class="c-dock">
@@ -125,9 +126,9 @@
                     <span class="c-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ico-x" width="24" height="24"/></svg></span>
                     <span class="c-row-t"><small>DM me on X</small><b>@wave_ll7</b></span><i class="arr" aria-hidden="true"></i>
                 </a>
-                <a class="c-row" href="mailto:wave_l7.business@outlook.com">
+                <a class="c-row" href="mailto:wavel7.business@gmail.com">
                     <span class="c-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="3.2"/><path d="m4.5 8.5 7.5 5.2 7.5-5.2"/></svg></span>
-                    <span class="c-row-t"><small>Email</small><b>wave_l7.business@outlook.com</b></span><i class="arr" aria-hidden="true"></i>
+                    <span class="c-row-t"><small>Email</small><b>wavel7.business@gmail.com</b></span><i class="arr" aria-hidden="true"></i>
                 </a>
             </div>
         </article>
@@ -163,7 +164,7 @@
             <section class="section" data-section="settings">
                 <div class="settings-head"><div class="section-title" data-kicker="Setup">My Game Settings</div><div class="ab-tabs" id="gameTabs" role="tablist" aria-label="Game" hidden></div></div>
                 <div class="panel settings-panel game-pane" data-game="cs2" data-label="Counter-Strike 2" data-short="CS2">
-                    <p class="section-intro">My Counter‑Strike 2 in-game settings. Click any row to copy the value.</p>
+                    <p class="section-intro">My Counter‑Strike 2 in-game settings. <span class="w-click">Click</span><span class="w-tap">Tap</span> any row to copy the value.</p>
 
                     <div class="settings-list">
                         <div class="settings-group">
@@ -254,20 +255,20 @@
                 <div class="panel">
                     <div class="grid">
                         <div class="card">
-                            <img src="../mouse.jpg" alt="Razer Viper V3 Pro">
-                            <h3>Razer Viper V3 Pro</h3>
+                            <img src="../mouse.jpg" alt="Hitscan Hyperlight">
+                            <h3>Hitscan Hyperlight</h3>
                         </div>
                         <div class="card">
-                            <img src="../mousepad.jpg" alt="Razer Gigantus v2">
-                            <h3>Razer Gigantus v2</h3>
+                            <img src="../mousepad.jpg" alt="Artisan Ninja FX Zero">
+                            <h3>Artisan Ninja FX Zero</h3>
                         </div>
                         <div class="card">
                             <img src="../keyboard.jpg" alt="Razer Huntsman Mini">
                             <h3>Razer Huntsman Mini</h3>
                         </div>
                         <div class="card">
-                            <img src="../monitor_1.jpg" alt="Alienware AW2725QF 27 Inch 4K">
-                            <h3>Alienware AW2725QF 27 Inch 4K</h3>
+                            <img src="../monitor_1.jpg" alt="BenQ Zowie XL2566X">
+                            <h3>BenQ Zowie XL2566X</h3>
                         </div>
                         <div class="card">
                             <img src="../headphones.jpg" alt="Sennheiser HD 560 S">
@@ -282,7 +283,7 @@
                             <h3>Logitech Brio 4K UHD</h3>
                         </div>
                         <div class="card">
-                            <img src="../chair.jpg" alt="Logitech Brio 4K UHD">
+                            <img src="../chair.jpg" alt="NIBE gaming chair">
                             <h3>NIBE Gaming chair black faux leather red</h3>
                         </div>
                     </div>
@@ -342,7 +343,7 @@
             <a href="https://www.tiktok.com/@wave_l7" target="_blank" rel="noreferrer" aria-label="TikTok" title="TikTok">
                 <svg class="social-icon" viewBox="0 0 201 201" aria-hidden="true"><use href="#ico-tiktok"></use></svg>
             </a>
-            <a href="https://x.com/wave_ll7?s=21&t=BufkbjyhLS3uzWWzU3MtsQ" target="_blank" rel="noreferrer" aria-label="X" title="X">
+            <a href="https://x.com/wave_ll7" target="_blank" rel="noreferrer" aria-label="X" title="X">
                 <svg class="social-icon" viewBox="0 0 201 201" aria-hidden="true"><use href="#ico-x"></use></svg>
             </a>
             <a href="https://www.faceit.com/en/players/Wave_l7" target="_blank" rel="noreferrer" aria-label="FACEIT" title="FACEIT">
@@ -351,6 +352,6 @@
         </div>
     </div>
 
-    <script src="../script.js?v=14"></script>
+    <script src="../script.js?v=24"></script>
 </body>
 </html>

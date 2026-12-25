@@ -4,23 +4,83 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Page not found · Wave</title>
+<meta name="robots" content="noindex">
 <link rel="icon" href="/about-wave/site_top.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&family=Sora:wght@400;500&display=swap" rel="stylesheet">
 <style>
-html,body{height:100%;margin:0}
-body{display:grid;place-items:center;background:linear-gradient(135deg,#03100e,#071917 45%,#04100f);color:#effffb;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;text-align:center}
-main{padding:24px}
-h1{margin:0 0 10px;font-size:clamp(2rem,6vw,3.2rem)}
-h1 span{color:#00ffc3}
-p{margin:0 0 26px;color:#9ccbc0}
-a{display:inline-block;padding:12px 22px;border-radius:20px;border:1px solid rgba(0,255,195,.45);background:rgba(0,255,195,.12);color:#effffb;text-decoration:none;font-weight:700}
-a:hover{background:rgba(0,255,195,.2)}
+/* self-contained on purpose: this page can be shown at any address, so it can't rely on relative file paths */
+:root{--accent:#00ffc3;--text:#effffb;--muted:#9ccbc0;--border:rgba(0,255,195,.18);--panel:rgba(8,21,19,.82)}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{min-height:100%}
+body{min-height:100vh;display:grid;place-items:center;padding:24px;font-family:"Sora",system-ui,sans-serif;color:var(--text);
+  background:radial-gradient(circle at top left,rgba(0,255,195,.14),transparent 32%),radial-gradient(circle at bottom right,rgba(0,255,195,.07),transparent 30%),linear-gradient(135deg,#03100e 0%,#071917 45%,#04100f 100%)}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;background-image:linear-gradient(rgba(255,255,255,.02) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.02) 1px,transparent 1px);background-size:42px 42px;mask-image:linear-gradient(to bottom,rgba(0,0,0,.75),transparent 95%)}
+
+.card{position:relative;width:min(100%,720px);padding:44px 40px 40px;border-radius:26px;border:1px solid var(--border);text-align:center;
+  background:radial-gradient(circle at 85% 10%,rgba(0,255,195,.11),transparent 42%),var(--panel);box-shadow:0 20px 60px rgba(0,0,0,.35);
+  animation:enter .8s cubic-bezier(.22,1,.36,1) both}
+.card::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:.45;
+  background:radial-gradient(circle,rgba(255,255,255,.45) 0 1px,transparent 1.6px) 0 0/84px 84px}
+.card>*{position:relative}
+
+/* the goal crosshair from the timeline, with its two orbiting dots */
+.mark{position:relative;width:62px;height:62px;margin:0 auto 18px}
+.mark svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;fill:none;stroke-linecap:round}
+.mark .rings circle{stroke:rgba(0,255,195,.32);stroke-width:1}
+.mark .rings .r2{stroke-dasharray:1.5 5}
+.mark .core circle:not(.dot),.mark .core path{stroke:var(--accent);stroke-width:2}
+.mark .core .dot{fill:var(--accent);stroke:none}
+.mark .core{filter:drop-shadow(0 0 6px rgba(0,255,195,.5))}
+.orbit{position:absolute;animation:spin 22s linear infinite}
+.orbit.o1{inset:4px}.orbit.o2{inset:12px;animation-duration:15s;animation-direction:reverse}
+.orbit i{position:absolute;left:50%;top:0;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;background:var(--accent);box-shadow:0 0 9px var(--accent)}
+.orbit.o2 i{width:5px;height:5px;margin:-2.5px 0 0 -2.5px;background:#9fffe6}
+
+.kicker{display:block;color:var(--accent);font:700 .8rem "Rajdhani",sans-serif;letter-spacing:.16em;text-transform:uppercase}
+h1{margin:8px 0 12px;font:700 clamp(2.2rem,6vw,3.3rem)/1.02 "Rajdhani",sans-serif}
+h1 span{color:var(--accent)}
+p{max-width:44ch;margin:0 auto 30px;color:var(--muted);font-size:.98rem;line-height:1.7}
+
+/* the same buttons as the site menu: icon in its own little section, a thin divider, then the label */
+.links{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.links a{position:relative;display:grid;grid-template-columns:52px 1fr;align-items:center;min-height:52px;border-radius:20px;border:1px solid var(--border);
+  background:rgba(255,255,255,.025);color:var(--text);text-decoration:none;text-align:left;font:700 1rem "Rajdhani",sans-serif;letter-spacing:.04em;
+  transition:transform .55s cubic-bezier(.3,1.5,.5,1),border-color .25s ease,background .25s ease,box-shadow .3s ease}
+.links a::before{content:"";position:absolute;left:52px;top:12px;bottom:12px;width:1px;background:var(--border);transition:background .25s ease}
+.links a svg{justify-self:center;width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;color:rgba(239,255,251,.62);transition:color .25s ease}
+.links a span{padding:0 14px 0 16px}
+.links a:hover,.links a:focus-visible{transform:translateY(-4px) scale(1.01);border-color:rgba(0,255,195,.45);background:linear-gradient(135deg,rgba(0,255,195,.16),rgba(255,255,255,.03));box-shadow:0 14px 30px rgba(0,255,195,.08);outline:none}
+.links a:hover svg,.links a:focus-visible svg{color:var(--accent)}
+.links a:hover::before,.links a:focus-visible::before{background:rgba(0,255,195,.45)}
+.links a:active{transform:scale(1.015,.98);transition-duration:.15s}
+/* the first button (home) wears the glass highlight, like the active page in the menu */
+.links a.home{border-color:rgba(0,255,195,.5);background:linear-gradient(135deg,rgba(0,255,195,.2),rgba(255,255,255,.035));box-shadow:0 14px 30px rgba(0,255,195,.1),inset 0 1px 0 rgba(255,255,255,.1)}
+.links a.home svg{color:var(--accent)}
+.links a.home::before{background:rgba(0,255,195,.45)}
+
+@media (max-width:640px){.card{padding:34px 20px 22px}.links{grid-template-columns:1fr}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes enter{0%{opacity:0;transform:translateY(26px) scale(.98,1.04)}62%{opacity:1;transform:translateY(-4px) scale(1.012,.99)}100%{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.card,.orbit{animation:none}.links a{transition:none}}
 </style>
 </head>
 <body>
-<main>
-<h1>Page <span>not found</span></h1>
-<p>That link doesn't lead anywhere. Try one of the pages below.</p>
-<p><a id="home" href="/">About Me</a> &nbsp; <a id="settings" href="/settings/">My Game Settings</a> &nbsp; <a id="gear" href="/gear/">My Gear</a></p>
+<main class="card">
+  <div class="mark" aria-hidden="true">
+    <svg class="rings" viewBox="0 0 62 62"><circle class="r1" cx="31" cy="31" r="27"/><circle class="r2" cx="31" cy="31" r="19"/></svg>
+    <span class="orbit o1"><i></i></span><span class="orbit o2"><i></i></span>
+    <svg class="core" viewBox="0 0 62 62"><circle cx="31" cy="31" r="10.5"/><path d="M31 13.5v7M31 41.5v7M13.5 31h7M41.5 31h7"/><circle class="dot" cx="31" cy="31" r="3.2"/></svg>
+  </div>
+  <span class="kicker">Error 404</span>
+  <h1>Page <span>not found</span></h1>
+  <p>That link doesn't lead anywhere. Pick one of the pages below and you're back in the game.</p>
+  <nav class="links" aria-label="Pages">
+    <a id="home" class="home" href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg><span>About Me</span></a>
+    <a id="settings" href="/settings/"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Settings</span></a>
+    <a id="gear" href="/gear/"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="6"/><path d="M12 7v4"/></svg><span>Gear</span></a>
+  </nav>
 </main>
 <script>
 // works on a github.io project site (/about-wave/...) and on a custom domain

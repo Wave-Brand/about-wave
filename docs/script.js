@@ -16,8 +16,21 @@ const sections = document.querySelectorAll(".section");
 const identityBadge = document.getElementById("identityBadge");
 const settingsRows = document.querySelectorAll(".settings-row");
 
+// theme switch: the whole page cross-fades between light and dark instead of snapping
 toggleBtn.addEventListener("click", () => {
-    document.body.classList.toggle("dark");
+    const flip = () => document.body.classList.toggle("dark");
+    if (document.startViewTransition) {
+        const t = document.startViewTransition(flip);
+        t.ready.catch(() => {}); t.finished.catch(() => {});   // if a browser skips the fade, the theme still flips -- no error
+        window.__themeVT = t;                                  // the moon waits for this, so its spin starts when the fade does
+        t.finished.finally(() => { if (window.__themeVT === t) window.__themeVT = null; });
+        return;
+    }
+    // browsers without view transitions (e.g. Firefox): fade colours, borders and shadows for a moment
+    document.documentElement.classList.add("theme-fade");
+    flip();
+    clearTimeout(toggleBtn._fade);
+    toggleBtn._fade = setTimeout(() => document.documentElement.classList.remove("theme-fade"), 800);
 });
 
 identityBadge?.addEventListener("click", () => {
@@ -86,16 +99,44 @@ syncThemeToggleLayout();
 window.addEventListener("resize", syncThemeToggleLayout);
 window.addEventListener("load", syncThemeToggleLayout);
 
+// The menu items are real links (/, /settings/, /gear/), so YouTube deep links and middle-click keep working.
+// A normal click switches the page in place (with the glide + entrance animations) and updates the address bar.
+const pageTitles = { about: "About Me · Wave", settings: "My Game Settings · Wave", gear: "My Gear · Wave" };
+navLinks.forEach((link) => { if (link.tagName === "A") link.href = new URL(link.getAttribute("href"), location.href).href; });
+let navFromHistory = false;
+
 navLinks.forEach((link) => {
-    link.addEventListener("click", () => {
+    link.addEventListener("click", (event) => {
+        if (link.tagName === "A" && (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0)) {
+            event.stopImmediatePropagation();   // new tab / new window: let the browser handle it, no in-page switch
+            return;
+        }
+        event.preventDefault();
         const targetSection = link.dataset.section;
 
-        navLinks.forEach((item) => item.classList.remove("active"));
+        navLinks.forEach((item) => { item.classList.remove("active"); item.removeAttribute("aria-current"); });
         sections.forEach((section) => section.classList.remove("active"));
 
         link.classList.add("active");
+        link.setAttribute("aria-current", "page");
         document.querySelector(`.section[data-section="${targetSection}"]`)?.classList.add("active");
+        if (pageTitles[targetSection]) document.title = pageTitles[targetSection];
+        if (targetSection === "about") window.Motion?.timelineRelayout?.();   // the timeline measured itself while hidden
+        if (link.tagName === "A" && !navFromHistory && link.href !== location.href) {
+            try { history.pushState({ section: targetSection }, "", link.href); } catch (_e) { /* preview frames may refuse */ }
+        }
     });
+});
+
+// back / forward buttons: show the page that matches the address
+window.addEventListener("popstate", () => {
+    const path = location.pathname;
+    const section = /\/settings\/?$/.test(path) ? "settings" : /\/gear\/?$/.test(path) ? "gear" : "about";
+    const link = Array.from(navLinks).find((l) => l.dataset.section === section);
+    if (!link || link.classList.contains("active")) return;
+    navFromHistory = true;
+    link.click();
+    navFromHistory = false;
 });
 
 settingsRows.forEach((row) => {
@@ -669,6 +710,8 @@ document.querySelectorAll(".socials").forEach((strip) => {
             items: [
                 { tag: 'The beginning', title: 'Competitive Start', date: '17 Jan 2026', desc: 'Started my grind up at the beginning of 2026 and am slowly grinding my way to the top level of the FACEIT playerbase.' },
                 { tag: 'Breakthrough', title: 'First Serious Milestone', date: '30 Mar 2026', desc: 'Reached 3k ELO for the first time.' },
+                { tag: 'Team', title: 'Joined Gunrunners', date: '21 May 2026', desc: 'Joined my first team, Gunrunners.' },
+                { tag: 'Tournament', title: 'Epicenter Maribor', date: '12 Sep 2026', desc: 'Took first place at Epicenter Maribor with Gunrunners.' },
             ],
             goal: { tag: 'Next', title: 'Final Goal', desc: 'Aim to reach 4k ELO and earn a spot on my first esports team.' },
         },
@@ -702,11 +745,14 @@ document.querySelectorAll(".socials").forEach((strip) => {
         // curve state
         let Wc = 4, kx = 1, ky = 1, H = 0, w = 0, labW = 200, labA = 14, len = 0, path = null, P0, T0, P1, T1, stemBase = 1;
         let els = { pts: [], stems: [], labs: [] };
+        let tbl = [];                      // curve sampled once per layout, so a dot can be placed at any x
+        let ox = 0;                        // the curve's left offset, so it can start and end exactly over the outer cards' centres
+        const STEM_GAP = 16;               // empty space between a stem's end and the top of its card
         // slider state: pos = index of the left-most visible milestone (fractional while scrubbing)
         let pos = 0, vel = 0, target = 0, raf = 0, last = 0, dragging = false, lastRound = -1, slider = null;
         const pager = opts.pager;
         const curveOK = () => host.clientWidth >= 840;
-        const perPage = () => { const w = host.clientWidth; return w >= 2650 ? 10 : w >= 2300 ? 9 : w >= 1840 ? 8 : w >= 1560 ? 7 : w >= 1300 ? 6 : w >= 1030 ? 5 : 4; };   // bigger screens show more milestones at once
+        const perPage = () => 4;   // max 4 milestones per page, on every screen size
         const maxPos = () => Math.max(0, all.length - Wc);
         const span = () => Math.max(1, Wc - 1);
 
@@ -751,27 +797,41 @@ document.querySelectorAll(".socials").forEach((strip) => {
         /* ---------- the curve: every milestone lives on it; `pos` decides which ones are in view ---------- */
         function layoutCurve() {
             path = host.querySelector('.tl-path'); len = path.getTotalLength();
-            w = host.clientWidth; kx = w / VBW; ky = Math.min(kx, 1.4); H = VBH * ky;   // wider screens stretch the curve sideways more than upwards
-            host.querySelector('.tl-svg').style.height = `${H}px`;
+            w = host.clientWidth; ky = Math.min(w / VBW, 1.4); H = VBH * ky;   // wider screens stretch the curve sideways more than upwards
             P0 = path.getPointAtLength(0); const a = path.getPointAtLength(2); T0 = norm(a.x - P0.x, a.y - P0.y);
             P1 = path.getPointAtLength(len); const b = path.getPointAtLength(len - 2); T1 = norm(P1.x - b.x, P1.y - b.y);
-            labA = Math.max(0, P0.x * kx - 26);
-            labW = Math.max(130, Math.min(w >= 2300 ? 340 : w >= 1560 ? 300 : w >= 1200 ? 270 : 240, (w - labA - 12 * (Wc - 1)) / Wc));
+            tbl = Array.from({ length: 601 }, (_, k) => { const L = (len * k) / 600, p = path.getPointAtLength(L); return { L, x: p.x, y: p.y }; });
+            // cards fill the row edge to edge with the same margin on both sides; the curve is stretched and shifted so
+            // it starts over the first card's centre and ends (the goal) over the last card's centre -- every stem
+            // drops onto the middle of its own card, and the left and right edges come out identical
+            const cap = w >= 2300 ? 340 : w >= 1560 ? 300 : w >= 1200 ? 270 : 240, D = P1.x - P0.x;
+            labA = 0;
+            labW = Math.max(130, Math.min(cap, (w - 12 * (Wc - 1)) / Wc));
+            kx = (w - labW) / D;
+            ox = labW / 2 - P0.x * kx;
+            const svg = host.querySelector('.tl-svg'); svg.style.height = `${H}px`; svg.style.width = `${(VBW * kx).toFixed(1)}px`; svg.style.left = `${ox.toFixed(1)}px`;
             els = { pts: [...host.querySelectorAll('.tl-pt')], stems: [...host.querySelectorAll('.tl-stem')], labs: [...host.querySelectorAll('.tl-lab')] };
-            els.labs.forEach((l) => { l.style.width = `${labW}px`; l.style.top = `${H + 8}px`; });
+            els.labs.forEach((l) => { l.style.width = `${labW}px`; l.style.top = `${H + 8}px`; l.style.height = ''; });
             const maxH = Math.max(...els.labs.map((l) => l.offsetHeight));       // tallest label of ALL milestones, so the card never jumps in height
+            els.labs.forEach((l) => { l.style.height = `${maxH}px`; });            // every tile gets that same height, so the row stays even
             host.style.height = `${H + 8 + maxH + 14}px`;
-            stemBase = Math.max(40, H);
-            els.stems.forEach((s) => { s.style.height = `${stemBase}px`; });
             els.pts.forEach((p) => { p._h = false; }); els.labs.forEach((l) => { l._h = false; });
         }
-        const xyAt = (t) => {                      // position on the curve; extends along the end tangents so milestones can slide in and out
-            const L = t * len; let x, y;
-            if (L < 0) { x = P0.x + T0.x * L; y = P0.y + T0.y * L; }
-            else if (L > len) { x = P1.x + T1.x * (L - len); y = P1.y + T1.y * (L - len); }
-            else { const p = path.getPointAtLength(L); x = p.x; y = p.y; }
-            return { x: x * kx, y: y * ky };
+        const atX = (px) => {                      // the curve's point at a given x (the path only ever moves rightwards)
+            let lo = 0, hi = tbl.length - 1;
+            while (hi - lo > 1) { const m = (lo + hi) >> 1; if (tbl[m].x < px) lo = m; else hi = m; }
+            const A = tbl[lo], B = tbl[hi], f = clamp((px - A.x) / ((B.x - A.x) || 1), 0, 1);
+            return { y: lerp(A.y, B.y, f), L: lerp(A.L, B.L, f) };
         };
+        const xyAt = (t) => {                      // position on the curve; extends along the end tangents so milestones can slide in and out
+            const px = P0.x + (P1.x - P0.x) * t; let y;
+            if (px < P0.x) y = P0.y + (T0.y * (px - P0.x)) / T0.x;
+            else if (px > P1.x) y = P1.y + (T1.y * (px - P1.x)) / T1.x;
+            else y = atX(px).y;
+            return { x: ox + px * kx, y: y * ky };
+        };
+        const routeOn = (l0, l1) => M.routePath(path, l0, l1, kx, ky).map((q) => ({ x: q.x + ox, y: q.y }));   // a stretch of the curve in screen space
+        const lenAt = (t) => atX(clamp(P0.x + (P1.x - P0.x) * t, P0.x, P1.x)).L;   // where that dot sits along the path (for the droplet's route)
         const fadeOf = (t) => clamp(1 - Math.max(-t, t - 1) / Math.min(0.2, 0.8 / span()), 0, 1);   // the fade distance shrinks with the spacing, so a neighbour outside the window is fully hidden at rest
         function update(p) {
             const sp = span();
@@ -779,9 +839,10 @@ document.querySelectorAll(".socials").forEach((strip) => {
                 const t = (i - p) / sp, o = fadeOf(t), pt = els.pts[i], st = els.stems[i], lb = els.labs[i];
                 if (o <= 0.001) { if (!pt._h) { pt.style.visibility = st.style.visibility = lb.style.visibility = 'hidden'; pt._h = true; } continue; }
                 if (pt._h) { pt.style.visibility = st.style.visibility = lb.style.visibility = 'visible'; pt._h = false; }
-                const { x, y } = xyAt(t), left = labA + (w - labW - labA) * t, sy = Math.max(0, (H + 8 - (y + 22)) / stemBase);
+                const { x, y } = xyAt(t), left = labA + (w - labW - labA) * t, stemH = Math.max(0, H + 8 - STEM_GAP - (y + 22));   // stem stops short of the card, so it never touches the title
                 pt.style.transform = `translate3d(${(x - 31).toFixed(1)}px,${(y - 31).toFixed(1)}px,0)`;
-                st.style.transform = `translate3d(${x.toFixed(1)}px,${(y + 22).toFixed(1)}px,0) scaleY(${sy.toFixed(3)})`;
+                st.style.height = `${stemH.toFixed(1)}px`;   // real height (not scaled), so the dots keep the same size and spacing on every stem
+                st.style.transform = `translate3d(${x.toFixed(1)}px,${(y + 22).toFixed(1)}px,0)`;
                 lb.style.transform = `translate3d(${left.toFixed(1)}px,0,0)`;
                 pt.style.opacity = st.style.opacity = lb.style.opacity = o.toFixed(3);
             }
@@ -834,7 +895,7 @@ document.querySelectorAll(".socials").forEach((strip) => {
                 const sp = span();
                 vis = all.map((_, i) => i).filter((i) => fadeOf((i - pos) / sp) > 0.5);
                 ms = vis.map((i) => els.pts[i].querySelector('.tl-mark'));
-                Ls = vis.map((i) => ((i - pos) / sp) * len);
+                Ls = vis.map((i) => lenAt((i - pos) / sp));
                 pts = vis.map((i) => xyAt((i - pos) / sp));
             } else {
                 vis = nodes().map((_, i) => i); ms = nodes(); pts = ms.map((m) => centerIn(m, host));
@@ -844,7 +905,7 @@ document.querySelectorAll(".socials").forEach((strip) => {
             for (let i = 0; i < pts.length; i++) {
                 if (my !== token) return;
                 const from = i === 0 ? start : pts[i - 1];
-                const route = curve && i > 0 ? M.routePath(path, Ls[i - 1], Ls[i], kx, ky) : M.routeLine(from, pts[i]);
+                const route = curve && i > 0 ? routeOn(Ls[i - 1], Ls[i]) : M.routeLine(from, pts[i]);
                 await M.drop(host, route, {
                     onImpact: () => {
                         if (my !== token) return;
@@ -863,7 +924,7 @@ document.querySelectorAll(".socials").forEach((strip) => {
                 if (!M.full || document.hidden || !host.isConnected || dragging || raf) return;
                 const r = host.getBoundingClientRect();
                 if (r.bottom < 0 || r.top > innerHeight) return;
-                const route = curve ? M.routePath(path, 0, len, kx, ky) : M.routeLine(pts[0], pts[pts.length - 1]);
+                const route = curve ? routeOn(0, len) : M.routeLine(pts[0], pts[pts.length - 1]);
                 M.drop(host, route, { small: true, pre: 60, dur: 1900, onImpact: () => { if (host.querySelector('.gl') && (!curve || pos >= maxPos() - 0.05)) M.ripple(host, pts[pts.length - 1], { size: 110, ms: 900 }); } });
             }, 5200);
         };
@@ -953,12 +1014,22 @@ document.querySelectorAll(".socials").forEach((strip) => {
         const endTouch = () => { if (!touching) return; touching = false; dragging = false; setTarget(Math.round(target)); };
         host.addEventListener('pointerup', endTouch); host.addEventListener('pointercancel', endTouch);
 
+        // switching tabs: soft fade out, the card glides to its new height (and the slider fades in/out instead of popping), then the droplets play
         const switchTo = (nk) => {
             const swap = () => { key = nk; expanded = false; render(); };
             if (M.calm()) { swap(); lightAll(); return; }
-            host.animate([{ opacity: 1, transform: 'translateY(0)' }, { opacity: 0, transform: 'translateY(8px)' }], { duration: 140, easing: 'ease-in' }).onfinish = () => {
+            const card = host.closest('.c-journey');
+            const h0 = card ? card.offsetHeight : 0;
+            const pagerWasShown = pager && !pager.hidden;
+            if (pagerWasShown) pager.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, easing: 'ease-in', fill: 'forwards' });
+            host.animate([{ opacity: 1, transform: 'translateY(0)' }, { opacity: 0, transform: 'translateY(6px)' }], { duration: 220, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' }).onfinish = (e) => {
                 swap();
-                host.animate([{ opacity: 0, transform: 'translateY(-8px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'ease-out' });
+                e.target.cancel();
+                pager?.getAnimations().forEach((a) => a.cancel());
+                const h1 = card ? card.offsetHeight : 0;
+                if (card && Math.abs(h1 - h0) > 1) card.animate([{ height: `${h0}px` }, { height: `${h1}px` }], { duration: 460, easing: 'cubic-bezier(.3,.8,.3,1)' });
+                host.animate([{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], { duration: 380, delay: 60, easing: 'cubic-bezier(0,0,.2,1)', fill: 'backwards' });
+                if (pager && !pager.hidden) pager.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 380, delay: pagerWasShown ? 60 : 200, easing: 'ease-out', fill: 'backwards' });
                 play();
             };
         };
@@ -975,6 +1046,12 @@ document.querySelectorAll(".socials").forEach((strip) => {
                 else if (mode === 'curve') { layoutCurve(); update(pos); requestAnimationFrame(() => { measureSlider(); syncSlider(pos, 0, true); }); }
             }, 120);
         });
+        M.timelineRelayout = () => {
+            clearTimeout(rt);
+            const sig = `${curveOK()}|${perPage()}`;
+            if (sig !== lastSig) { lastSig = sig; render(); if (seen) lightAll(); }
+            else if (mode === 'curve') { layoutCurve(); update(pos); requestAnimationFrame(() => { measureSlider(); syncSlider(pos, 0, true); }); }
+        };
         const prevHook = M.onMotionChange;
         M.onMotionChange = () => { prevHook?.(); if (M.calm()) { token++; clearInterval(ambient); lightAll(); } else play(); };
 
@@ -1010,9 +1087,17 @@ document.querySelectorAll(".socials").forEach((strip) => {
         glass.setAttribute('aria-hidden', 'true');
         nav.prepend(glass);
         let cur = Math.max(0, links.findIndex((l) => l.classList.contains('active')));
+        const phoneNav = window.matchMedia('(max-width: 980px)');   // phones + small tablets: the nav is a horizontal icon bar
         const place = (i, animate) => {
             const l = links[i];
             glass.style.height = `${l.offsetHeight}px`;
+            if (phoneNav.matches) {
+                glass.style.width = `${l.offsetWidth}px`; glass.style.top = `${l.offsetTop}px`;
+                if (animate) M.playGlide(glass, l.offsetLeft, { vmax: 260 });
+                else { glass._glide?.cancel(); glass.style.transform = `translate3d(${l.offsetLeft}px,0,0)`; }
+                return;
+            }
+            glass.style.removeProperty('width'); glass.style.removeProperty('top');
             if (animate) M.playGlide(glass, l.offsetTop, { axis: 'y', q: 0.5, vmax: 300 });
             else { glass._glide?.cancel(); glass.style.transform = `translate3d(0,${l.offsetTop}px,0)`; }
         };
@@ -1043,6 +1128,7 @@ document.querySelectorAll(".socials").forEach((strip) => {
             M.pop(l, { a: -0.16, t: 0.85, base: hover });
             const sec = document.querySelector(`.section[data-section="${l.dataset.section}"]`);
             if (sec) enterPage(sec);
+
         }));
     }
 
@@ -1051,7 +1137,14 @@ document.querySelectorAll(".socials").forEach((strip) => {
     if (moon) {
         moon.addEventListener('click', () => {
             if (M.calm()) return;
-            M.pop(moon, { a: -0.24, t: 0.9 });
+            // during the light/dark cross-fade the browser pauses drawing for a moment to take its "before" picture;
+            // start the spin once the fade is running, so the fast first part of the turn isn't lost in that pause
+            const vt = window.__themeVT;
+            if (vt) { vt.ready.then(spinMoon, spinMoon); return; }
+            spinMoon();
+        });
+        const spinMoon = () => {
+            M.pop(moon, { a: -0.24, t: 0.65 });
             try {
                 moon.animate([
                     { transform: 'rotate(0deg) scale(1)', offset: 0 },
@@ -1059,7 +1152,7 @@ document.querySelectorAll(".socials").forEach((strip) => {
                     { transform: 'rotate(398deg) scale(1.26)', offset: 0.6 },           // overshoot
                     { transform: 'rotate(350deg) scale(0.95)', offset: 0.8 },           // follow-through
                     { transform: 'rotate(360deg) scale(1)', offset: 1 },
-                ], { duration: 900, easing: 'cubic-bezier(0.25,0.8,0.35,1)', pseudoElement: '::before' });
+                ], { duration: 650, easing: 'cubic-bezier(0.25,0.8,0.35,1)', pseudoElement: '::before' });
             } catch (_e) { /* very old browsers: the button squash above still plays */ }
             const r = moon.getBoundingClientRect(), size = 120;
             const rip = document.createElement('i');
@@ -1067,7 +1160,7 @@ document.querySelectorAll(".socials").forEach((strip) => {
             rip.style.cssText = `left:${r.left + r.width / 2}px;top:${r.top + r.height / 2}px;width:${size}px;height:${size}px;margin:${-size / 2}px 0 0 ${-size / 2}px`;
             document.body.appendChild(rip);
             rip.animate([{ opacity: 0.6, transform: 'scale(0.2)' }, { opacity: 0, transform: 'scale(1)' }], { duration: 760, easing: 'cubic-bezier(0.2,0.7,0.3,1)' }).onfinish = () => rip.remove();
-        });
+        };
     }
 })();
 

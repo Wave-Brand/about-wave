@@ -318,6 +318,24 @@ body:not(.dark) .player-tag {
     color: var(--text);
 }
 
+
+.player-tag-team {
+    position: relative;
+    padding-right: 64px;
+}
+
+.team-logo {
+    position: absolute;
+    top: 50%;
+    right: 12px;
+    transform: translateY(-50%);
+    width: 46px;
+    height: 46px;
+    object-fit: contain;
+    display: block;
+    pointer-events: none;
+}
+
 .badge-hint {
     display: inline-flex;
     align-items: center;
@@ -1252,7 +1270,7 @@ body:not(.dark) .ab-tabs {background:rgba(247,252,250,.98)}
 /* ---- timeline nodes ---- */
 .tl {position:relative}
 .tl-mark {position:relative;z-index:2;width:62px;height:62px;display:grid;place-items:center;flex:none}
-.tn {position:relative;display:block;width:22px;height:22px;border-radius:50%;border:2px solid color-mix(in srgb,var(--accent) 30%,transparent);background:var(--bg);transition:border-color .3s ease,box-shadow .4s ease}
+.tn {position:relative;display:block;width:22px;height:22px;border-radius:50%;border:2.5px solid color-mix(in srgb,var(--accent) 30%,transparent);background:var(--bg);transition:border-color .3s ease,box-shadow .4s ease}
 .tn i {position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:color-mix(in srgb,var(--accent) 35%,transparent);transition:background .3s ease}
 .tl-mark.on .tn {border-color:var(--accent);box-shadow:0 0 0 5px var(--accent-soft),0 0 16px color-mix(in srgb,var(--accent) 35%,transparent);animation:tnBreathe 6s ease-in-out infinite}
 .tl-mark.on .tn i {background:var(--accent)}
@@ -1308,8 +1326,8 @@ body:not(.dark) .ab-tabs {background:rgba(247,252,250,.98)}
 
 /* ---- curved layout ---- */
 .tl-curve .tl-svg {position:absolute;left:0;top:0;width:100%;overflow:visible}
-.tl-path {fill:none;stroke:var(--accent);stroke-width:2;stroke-dasharray:1 11;stroke-linecap:round;vector-effect:non-scaling-stroke;opacity:.9;animation:dashFlow 1.4s linear infinite;transition:opacity .5s ease}
-.tl-path-glow {fill:none;stroke:var(--accent);stroke-width:9;opacity:.1;vector-effect:non-scaling-stroke;filter:blur(3px)}
+.tl-path {fill:none;stroke:var(--accent);stroke-width:2.8;stroke-dasharray:1 11;stroke-linecap:round;vector-effect:non-scaling-stroke;opacity:.9;animation:dashFlow 1.4s linear infinite;transition:opacity .5s ease}
+.tl-path-glow {fill:none;stroke:var(--accent);stroke-width:13;opacity:.16;vector-effect:non-scaling-stroke;filter:blur(3px)}
 @keyframes dashFlow {to{stroke-dashoffset:-12}}
 .tl-curve.is-dormant .tl-path {opacity:.3}
 .tl-pt {position:absolute;width:62px;height:62px;margin:-31px 0 0 -31px;z-index:2}
@@ -1432,7 +1450,19 @@ body:not(.dark) .c-journey::before {opacity:.25;background:radial-gradient(circl
 .tl-curve .tl-lab {left:0;will-change:transform,opacity}
 .tl-curve .tl-lab::before {display:none}
 .tl-curve .tl-lab p {display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
-.tl-stem {position:absolute;left:0;top:0;width:0;border-left:1.5px dashed color-mix(in srgb,var(--accent) 38%,transparent);transform-origin:0 0;pointer-events:none;will-change:transform,opacity;z-index:1}
+/* each milestone is a small, equal-sized tile centred under its stem -- kept quiet so the curve stays the star; it lights up on hover */
+.tl-curve .tl-lab .tl-text {display:flex;flex-direction:column;align-items:center;height:100%;text-align:center;max-width:232px;margin:0 auto;padding:13px 12px 12px;border-radius:16px;border:1px solid color-mix(in srgb,var(--accent) 8%,transparent);background:rgba(255,255,255,.014);transition:transform .55s cubic-bezier(.3,1.5,.5,1),border-color .25s ease,background .25s ease}
+body:not(.dark) .tl-curve .tl-lab .tl-text {background:rgba(255,255,255,.4)}
+.tl-curve .tl-lab .tl-text:hover {transform:translateY(-4px) scale(1.01);border-color:color-mix(in srgb,var(--accent) 40%,transparent);background:var(--accent-soft)}
+.tl-curve .tl-lab .tl-text:active {transform:scale(1.015,.98);transition-duration:.15s}   /* same lift + press squeeze as the About cards (.c-pill.lift) */
+.tl-curve > .tl-lab:last-of-type .tl-text {border-color:color-mix(in srgb,var(--accent) 20%,transparent)}
+.tl-curve .tl-lab small {font-size:.64rem;opacity:.85}
+.tl-curve .tl-lab h3 {text-wrap:balance;margin:3px 0 5px;font-size:clamp(1.04rem,.7rem + .3cqi,1.4rem)}
+.tl-curve .tl-lab p {-webkit-line-clamp:2;min-height:calc(2 * 1.6em);margin-bottom:9px;font-size:clamp(.78rem,.55rem + .16cqi,1.02rem);line-height:1.6;opacity:.75}
+.tl-curve .tl-lab time {margin-top:auto;padding:2px 9px;font-size:.64rem;opacity:.85}   /* date sits at the bottom of every tile, so the pills line up */
+.tl-stem {position:absolute;left:0;top:0;width:6px;margin-left:-3px;pointer-events:none;will-change:transform,height,opacity;z-index:1;
+    /* round dots on the same 12px rhythm as the curve, counted up from the tile so every stem ends the same way */
+    background:radial-gradient(circle,color-mix(in srgb,var(--accent) 62%,transparent) 0 1.5px,transparent 2.1px) 50% 100%/6px 12px repeat-y}
 
 /* ---------- timeline: the slider (appears only when there are more milestones than one window holds) ---------- */
 .tl-pager {margin-top:20px;padding-top:18px;border-top:1px solid var(--border)}
@@ -1566,3 +1596,199 @@ body:not(.dark) .settings-group,body:not(.dark) .section[data-section="gear"] .c
     .tl-text p {font-size:clamp(.96rem,.55rem + .26cqi,1.4rem)}
     .tl-text small {font-size:clamp(.72rem,.5rem + .1cqi,.95rem)}
 }
+
+
+/* ===== whenever the sidebar stacks on top (<= 980px: phones + small tablets): compact profile card + an icon bar, so visitors reach Settings/Gear without scrolling ===== */
+.nl-ico,.nl-short {display:none}
+@media (max-width:980px) {
+    /* the sidebar's own box steps aside so its pieces sit straight in the page flow (lets the nav pin to the top) */
+    .sidebar {display:contents}
+    .sidebar::before {display:none}
+    .identity-badge {margin:18px 20px 0}
+
+    /* profile card: one compact row -- avatar | role + name + player-card button */
+    .badge-card {min-height:0;height:112px}
+    .badge-face {padding:14px 16px}
+    .badge-front {display:grid;grid-template-columns:60px 1fr;grid-template-rows:auto auto auto;column-gap:14px;align-content:center;justify-items:start;padding:14px 16px}
+    .badge-front-content {display:contents}
+    .profile-img {grid-column:1;grid-row:1/4;width:60px;height:60px;padding:3px;margin:0;box-shadow:0 0 0 5px rgba(0,255,195,.08)}
+    .badge-front .eyebrow {grid-column:2;font-size:.62rem;letter-spacing:.12em;margin:0}
+    .badge-front .username {grid-column:2;font-size:1.55rem;margin:3px 0 6px;text-align:left}
+    .badge-front .bio {display:none}
+    .badge-front .badge-hint {grid-column:2;position:static;margin:0;padding:5px 10px;font-size:.62rem;gap:6px}
+    .badge-hint::after {width:6px;height:6px}
+    .badge-back {padding:12px}
+    .player-tags {grid-template-columns:1fr 1fr;gap:6px;margin:0}
+    .player-tag {padding:6px 10px;border-radius:14px}
+    .player-tag span {font-size:.56rem;margin-bottom:1px}
+    .player-tag strong {font-size:.86rem;line-height:1.15}
+    .badge-hint-back {display:none}
+    .player-tag-team {padding-right:42px}
+    .team-logo {right:7px;width:30px;height:30px}   /* smaller in the compact phone card */
+
+    /* nav: a horizontal bar of three, icon over a short label; it stays where it is and scrolls away with the page */
+    .nav {position:relative;margin:12px 20px 0;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:5px;border-radius:var(--sidebar-radius);border:1px solid var(--border);background:rgba(6,18,16,.82)}
+    body:not(.dark) .nav {background:rgba(238,251,247,.88)}
+    .nav-link,.nav-link.active,body:not(.dark) .nav-link,body:not(.dark) .nav-link.active {display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px 7px;border:0;background:transparent;box-shadow:none;font-size:.78rem;letter-spacing:.06em}
+    .nav-link:hover {transform:none;background:transparent;box-shadow:none}
+    .nl-full {display:none}
+    .nl-short {display:block}
+    .nl-ico {display:block;width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;color:color-mix(in srgb,var(--text) 70%,transparent);transition:color .25s ease}
+    .nav-link.active .nl-ico {color:var(--accent)}
+    .nav-glass {right:auto;border-radius:calc(var(--sidebar-radius) - 5px)}
+
+    .content {padding:22px 20px 20px}
+
+    /* the page's thin decorative top line used to hide behind the sidebar; on phones it ran through the profile card */
+    .site-shell::before,.site-shell::after {display:none}
+    /* profile card in the same dark panel tone as the bar and every card below, instead of picking up the page's bright corner glow */
+    .badge-face {background:radial-gradient(circle at 85% 0%,color-mix(in srgb,var(--accent) 11%,transparent),transparent 46%),var(--panel)}
+    body:not(.dark) .badge-face {background:var(--panel)}
+    .nav {background:color-mix(in srgb,var(--panel) 92%,transparent)}
+
+    /* Settings: the bar already says "Settings", so drop the page title and centre the CS2 / OW2 switch */
+    .section[data-section="settings"] .settings-head .section-title {display:none}
+    .section[data-section="settings"] .settings-head {align-items:center;margin-bottom:14px}
+}
+
+/* stacked layout (no sidebar) on wider tablets: keep the medium hero -- small square photo beside the name, tags under it,
+   text full width -- instead of switching to the desktop hero (big photo on the right, tags stranded under it).
+   Same values as the site's own @container cw (max-width:760px) rule. Below ~520px the phone hero takes over as before. */
+@media (min-width:521px) and (max-width:980px) {
+    .c-hero {grid-template-columns:minmax(0,1fr) 136px;grid-template-rows:auto;grid-template-areas:"head frame" "tags frame" "body body" "dock dock";column-gap:22px}
+    .c-head {align-self:end}
+    .c-frame {aspect-ratio:1;min-height:0;align-self:center;border-radius:22px;padding:6px}
+    .c-img {border-radius:16px}
+    .c-tags {justify-content:flex-start;align-self:start;margin-top:14px}
+    .c-body {padding-top:16px}
+    .c-body blockquote {margin-top:18px}
+}
+
+/* compact profile card: more breathing room; logo ring inset from the edge */
+@media (max-width:980px) {
+    .badge-card {height:118px}
+    .badge-front {padding:16px 20px;column-gap:16px}
+    .profile-img {box-shadow:0 0 0 4px rgba(0,255,195,.07)}
+}
+/* where there's room (tablets): logo | role + name | player-card button on the right, all centred on one line */
+@media (min-width:561px) and (max-width:980px) {
+    .badge-front {grid-template-columns:64px 1fr auto;grid-template-rows:auto auto;align-items:center;padding:0 24px 0 26px}
+    .profile-img {grid-row:1/3;width:64px;height:64px}
+    .badge-front .eyebrow {grid-column:2;grid-row:1;align-self:end}
+    .badge-front .username {grid-column:2;grid-row:2;align-self:start;margin:5px 0 0}
+    .badge-front .badge-hint {grid-column:3;grid-row:1/3;align-self:center;padding:9px 15px;font-size:.68rem}
+}
+
+/* medium hero (also on narrow desktops with the sidebar): tags sit right under the name, beside the photo -- not below it */
+@container cw (min-width:481px) and (max-width:760px) {
+    .c-hero {grid-template-areas:"head frame" "tags frame" "body body" "dock dock"}
+    .c-head {align-self:end}
+    .c-tags {align-self:start;margin-top:14px}
+}
+
+/* desktop sidebar (>= 981px): same language as the phone/tablet bar -- icon beside each label, green icon on the active page
+   (the profile card keeps its original lighter shade here) */
+@media (min-width:981px) {
+    .nav-link {display:flex;align-items:center;justify-content:center;gap:10px}
+    .nl-ico {display:block;flex:none;width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;color:color-mix(in srgb,var(--text) 62%,transparent);transition:color .25s ease}
+    .nav-link.active .nl-ico {color:var(--accent)}
+}
+
+/* desktop: more air between the sidebar and the page, the same on both sides, and the thin top/bottom lines start where the content starts */
+@media (min-width:981px) {
+    :root {--cpad:clamp(48px,4.6vw,76px)}
+    .content {padding:46px var(--cpad) 42px}
+    .site-shell::before,.site-shell::after {left:calc(300px + var(--cpad));right:var(--cpad)}
+}
+
+/* phones (<= 560px): the same one-line card as tablets -- logo | role + name | a short "Stats" button on the right */
+.bh-short {display:none}
+@media (max-width:560px) {
+    .badge-front {grid-template-columns:56px 1fr auto;grid-template-rows:auto auto;align-items:center;column-gap:14px;padding:0 16px 0 18px}
+    .profile-img {grid-row:1/3;width:56px;height:56px;padding:3px;box-shadow:none}
+    .badge-front .eyebrow {grid-column:2;grid-row:1;align-self:end;font-size:.6rem;letter-spacing:.1em}
+    .badge-front .username {grid-column:2;grid-row:2;align-self:start;margin:4px 0 0;font-size:1.5rem}
+    .badge-front .badge-hint {grid-column:3;grid-row:1/3;align-self:center;padding:8px 12px;font-size:.66rem}
+    .bh-full {display:none}
+    .bh-short {display:inline}
+    .badge-front .eyebrow,.badge-front .username {justify-self:start;text-align:left;white-space:nowrap}
+}
+@media (max-width:380px) {
+    .badge-front .eyebrow {font-size:.54rem;letter-spacing:.06em}
+    .badge-front .username {font-size:1.38rem}
+}
+
+/* profile photo: one framing per frame size -- full portrait on desktop, head + shoulders when the frame turns into the
+   small square (tablets, narrow desktops), and just the face in the tiny phone avatar */
+.c-img .ph-t,.c-img .ph-p {display:none}
+.c-img .ph-d {object-position:50% 18%}
+@container cw (max-width:760px) {.c-img .ph-d,.c-img .ph-p {display:none}.c-img .ph-t {display:block}}
+@media (min-width:521px) and (max-width:980px) {.c-img .ph-d,.c-img .ph-p {display:none}.c-img .ph-t {display:block}}
+@container cw (max-width:480px) {.c-img .ph-d,.c-img .ph-t {display:none}.c-img .ph-p {display:block}}
+
+/* desktop sidebar buttons: icon in its own small section on the left, a thin divider, then the label -- all labels start at the same line */
+@media (min-width:981px) {
+    .nav-link {display:grid;grid-template-columns:54px 1fr;align-items:center;justify-content:stretch;gap:0;padding:0;min-height:50px;text-align:left}
+    .nav-link::before {content:"";position:absolute;left:54px;top:11px;bottom:11px;width:1px;background:var(--border);transition:background .25s ease}
+    .nav-link.active::before {background:color-mix(in srgb,var(--accent) 45%,transparent)}
+    .nl-ico {justify-self:center}
+    .nl-full {padding:0 16px 0 18px}
+}
+@media (min-width:981px) and (max-height:819px) {.nav-link {min-height:44px}}
+@media (min-width:981px) and (max-height:699px) {.nav-link {min-height:40px}}
+
+/* light <-> dark: a soft cross-fade of the whole page */
+::view-transition-old(root),::view-transition-new(root) {animation-duration:.7s;animation-timing-function:cubic-bezier(.4,0,.2,1)}
+html.theme-fade *,html.theme-fade *::before,html.theme-fade *::after {transition:background-color .7s ease,border-color .7s ease,color .7s ease,box-shadow .7s ease,fill .7s ease,stroke .7s ease !important}
+@media (prefers-reduced-motion:reduce) {::view-transition-old(root),::view-transition-new(root) {animation-duration:.25s}}
+
+/* tags (AWP / Mirage / Callouts): keep the squash-pop + highlight on hover, but no lift -- the lift used to snap in after the pop finished, which read as a jump */
+.c-tags li:hover {transform:none}
+
+/* the moon stays live on top during the light/dark cross-fade, so its spin is always visible */
+#themeToggle {view-transition-name:theme-toggle}
+::view-transition-group(theme-toggle) {animation:none}
+::view-transition-old(theme-toggle) {display:none}
+::view-transition-new(theme-toggle) {animation:none}
+
+/* "Click any row to copy" says "Tap" on touch screens */
+.w-tap {display:none}
+@media (hover:none) and (pointer:coarse) {.w-click {display:none}.w-tap {display:inline}}
+
+/* phones + tablets */
+@media (max-width:980px) {
+    /* Gear: the icon bar already says "Gear", so drop the duplicate "My Gear" heading (the "My System" heading stays to split the two lists) */
+    .section[data-section="gear"] > .section-title:first-child {display:none}
+    /* footer: less dead space under the thank-you line, and the socials strip + moon button share one tidy bottom row */
+    .c-wrap {padding-bottom:26px}
+    .socials-mobile {margin:2px 88px 22px 20px}
+    #themeToggle {left:auto !important;right:20px !important;bottom:20px !important;width:56px !important;height:56px !important}
+}
+
+/* player card (back of the profile card) on phones + tablets: the card grows as it flips so the stats get room and bigger text */
+@media (max-width:980px) {
+    .badge-card {transition:transform .65s cubic-bezier(.22,1,.36,1),height .55s cubic-bezier(.3,.8,.3,1)}
+    .badge-back {padding:12px}
+    .player-tags {height:100%;gap:8px;align-content:stretch}
+    .player-tag {display:flex;flex-direction:column;justify-content:center;padding:10px 15px;border-radius:16px}
+    .player-tag span {font-size:.66rem;letter-spacing:.1em;margin-bottom:3px}
+    .player-tag strong {font-size:1.12rem;line-height:1.15}
+    .player-tag-team {padding-right:58px}
+    .team-logo {right:12px;width:40px;height:40px}
+}
+/* tablets: a roomy 2 x 2 */
+@media (min-width:561px) and (max-width:980px) {
+    .identity-badge.is-flipped .badge-card {height:150px}
+}
+/* phones: rank across the full width (so "Global Elite / Faceit 10" never wraps), then Server | Peak ELO, then Team with its logo */
+@media (max-width:560px) {
+    .identity-badge.is-flipped .badge-card {height:212px}
+    .player-tags .player-tag:first-child,.player-tags .player-tag-team {grid-column:1/-1}
+}
+
+/* settings: every row gets the same divider line and spacing -- including the first one under a heading */
+.settings-group h3 + .settings-row,.settings-subtitle + .settings-row {border-top:1px solid rgba(0,255,195,.12);padding-top:12px}
+body:not(.dark) .settings-group h3 + .settings-row,body:not(.dark) .settings-subtitle + .settings-row {border-top-color:rgba(0,114,91,.15)}
+.settings-group h3 + .settings-row::before,.settings-subtitle + .settings-row::before {top:3px}
+.settings-group h3 {margin-bottom:10px}
+.settings-subtitle {margin-bottom:10px}
