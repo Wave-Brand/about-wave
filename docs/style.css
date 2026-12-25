@@ -461,17 +461,7 @@ body:not(.dark) .socials-glass {
     transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* optical balance: heavy solid icons a touch smaller, thin ones a touch larger */
-.socials a[aria-label="YouTube"] .social-icon {
-    width: 17.5px;
-    height: 17.5px;
-}
 
-.socials a[aria-label="X"] .social-icon,
-.socials a[aria-label="FACEIT"] .social-icon {
-    width: 21px;
-    height: 21px;
-}
 
 .socials a.is-current {
     color: var(--accent);
@@ -1502,14 +1492,11 @@ body:not(.dark) .nav-link.active {background:rgba(255,255,255,.52);border-color:
 .nav-link:active {transform:translateY(0) scale(.985,.94);transition-duration:.1s}
 
 /* moon: springy hover, squash on press, icon spins in JS */
-#themeToggle {transition:transform .55s cubic-bezier(.3,1.6,.5,1),border-color .2s ease,background .2s ease,box-shadow .2s ease}
-#themeToggle:active {transform:translateY(0) scale(.9,.93);transition-duration:.1s}
-#themeToggle::before {transition:transform .55s cubic-bezier(.3,1.6,.5,1)}
-#themeToggle:hover::before {transform:rotate(-14deg) scale(1.08)}
+#themeToggle {transition:transform .35s cubic-bezier(.3,.8,.3,1),border-color .6s ease,background .6s ease,box-shadow .6s ease}
+#themeToggle:active {transform:scale(.95);transition-duration:.12s}
 .moon-rip {position:fixed;z-index:9;border-radius:50%;pointer-events:none;border:1.5px solid var(--accent);box-shadow:0 0 16px color-mix(in srgb,var(--accent) 45%,transparent)}
 
 /* FACEIT's visual weight sits ~5px right of its box (spike + broad right edge): cheat it toward the centre so the strip feels balanced */
-.socials a[aria-label="FACEIT"] .social-icon {translate:-3.2px 0}
 
 /* reduced motion: also still the decorative loops (the entrance/glide animations are already handled in JS) */
 body.is-calm .c-pin i,body.is-calm .c-glow,body.is-calm .gl-orbit,body.is-calm .section.active {animation:none}
@@ -1758,7 +1745,6 @@ html.theme-fade *,html.theme-fade *::before,html.theme-fade *::after {transition
 /* phones + tablets */
 @media (max-width:980px) {
     /* Gear: the icon bar already says "Gear", so drop the duplicate "My Gear" heading (the "My System" heading stays to split the two lists) */
-    .section[data-section="gear"] > .section-title:first-child {display:none}
     /* footer: less dead space under the thank-you line, and the socials strip + moon button share one tidy bottom row */
     .c-wrap {padding-bottom:26px}
     .socials-mobile {margin:2px 88px 22px 20px}
@@ -1792,3 +1778,185 @@ body:not(.dark) .settings-group h3 + .settings-row,body:not(.dark) .settings-sub
 .settings-group h3 + .settings-row::before,.settings-subtitle + .settings-row::before {top:3px}
 .settings-group h3 {margin-bottom:10px}
 .settings-subtitle {margin-bottom:10px}
+
+/* moon icon: a real element (not ::before) holding both icons stacked, so neither ever has to load mid-spin and they
+   cross-fade during the turn in both directions; the hover tilt sits on the wrapper so it never fights the spin */
+#themeToggle::before {content:none;display:none}
+#themeToggle .moon-ico {display:block;width:var(--theme-toggle-icon-size,26px);height:var(--theme-toggle-icon-size,26px);margin:0 auto;transition:transform .55s cubic-bezier(.3,1.6,.5,1)}
+#themeToggle .moon-spin {display:block;position:relative;width:100%;height:100%}
+#themeToggle .moon-spin i {position:absolute;inset:0;background-repeat:no-repeat;background-position:center;background-size:contain;transition:opacity .35s ease .18s}
+#themeToggle .mi-d {background-image:url("half_moon_dark.svg")}
+#themeToggle .mi-l {background-image:url("half_moon_light.svg");opacity:0}
+body:not(.dark) #themeToggle .mi-d {opacity:0}
+body:not(.dark) #themeToggle .mi-l {opacity:1}
+@media (hover:hover) {#themeToggle:hover .moon-ico {transform:rotate(-14deg) scale(1.08)}}
+@media (hover:none) {#themeToggle:hover {transform:none}}
+
+/* player card: height comes from the content (measured in script.js) so the padding is the same top and bottom */
+@media (max-width:980px) {
+    .identity-badge.is-flipped .badge-card {height:var(--flip-h,212px)}
+    .player-tags {grid-auto-rows:1fr}
+}
+
+/* phone timeline: tiles play in one after another like piano keys as they scroll into view */
+.tl-v .tl-item .tl-text {transition:opacity .5s cubic-bezier(.2,.7,.3,1),translate .75s cubic-bezier(.2,.9,.25,1.12),scale .75s cubic-bezier(.2,.9,.25,1.12)}
+.tl-v .tl-item .tl-mark {transition:opacity .4s ease,scale .6s cubic-bezier(.3,1.6,.5,1)}
+.tl-v .tl-item::before {transform-origin:top;transition:opacity .5s ease,scale .6s cubic-bezier(.4,0,.2,1)}
+.tl-v.tl-pre .tl-item:not(.in) .tl-text {opacity:0;translate:0 26px;scale:.96}
+.tl-v.tl-pre .tl-item:not(.in) .tl-mark {opacity:.2;scale:.55}
+.tl-v.tl-pre .tl-item:not(:has(+ .tl-item.in))::before {scale:1 0}
+body.is-calm .tl-v .tl-item .tl-text,body.is-calm .tl-v .tl-item .tl-mark,body.is-calm .tl-v .tl-item::before {transition:none}
+
+/* Gear: desktop shows both lists with their headings; phones + tablets get a Setup / PC switch like Settings' CS2 / OW2 */
+.gear-head {display:none}
+@media (max-width:980px) {
+    .section[data-section="gear"] .gear-head {display:flex;justify-content:center;margin-bottom:14px}
+    .gear-head .ab-tab {min-width:78px}
+    .section[data-section="gear"] > .section-title {display:none}
+    .section[data-section="gear"] [data-gear].is-off {display:none}
+}
+
+/* moon button: no backdrop blur. During the theme cross-fade the browser draws the button on its own layer, where a blur
+   has nothing behind it to blur -- so the square looked different during the fade and "popped" when it ended.
+   A solid-ish panel tone looks the same during and after. */
+#themeToggle {-webkit-backdrop-filter:none;backdrop-filter:none;background:rgb(10,24,21)}
+body:not(.dark) #themeToggle {background:rgb(250,254,252)}
+
+/* player card: hide the face that's turned away (halfway through the flip) instead of relying only on backface-visibility,
+   which the theme cross-fade snapshot ignores -- that's what let the logo show through the stats */
+.identity-badge.is-flipped:not(.is-turning) .badge-front {visibility:hidden}
+.identity-badge:not(.is-flipped):not(.is-turning) .badge-back {visibility:hidden}
+body.dark #themeToggle:hover {background:linear-gradient(135deg,rgba(0,255,195,.18),rgba(255,255,255,.04)),rgb(10,24,21)}
+
+/* moon wave: a single clean ring that grows out from behind the button */
+#themeToggle {overflow:visible}
+#themeToggle .moon-rip {position:absolute;left:50%;top:50%;z-index:-1;border-radius:50%;pointer-events:none;border:1.5px solid var(--accent);box-shadow:none}
+
+/* card flip: driven by keyframes in script.js (same feel as the rest of the site: quick start, small overshoot, settle).
+   While it turns both faces stay drawn and backface-visibility hides the far one; the face that ends up away is hidden after. */
+.badge-card {transition:none}
+@media (max-width:980px) {
+    .badge-card {transition:none}            /* height is animated by script.js in step with the turn */
+    .identity-badge {perspective:2400px}     /* wide, short card: a flatter perspective so it doesn't bulge toward you mid-turn */
+}
+
+/* touch screens keep :hover stuck on the last thing tapped -- so the desktop hover nudges (card lift, value slide)
+   would kick in right as an animation ends and look like a jump. Mouse-only. */
+@media (hover:none) {
+    .identity-badge:hover .badge-card,.identity-badge:focus-visible .badge-card {transform:none}
+    .identity-badge.is-flipped:hover .badge-card,.identity-badge.is-flipped:focus-visible .badge-card {transform:rotateY(180deg)}
+    .settings-row:hover strong {transform:none}
+    .settings-row:active strong {transform:scale(.96,1.06)}
+}
+
+/* gear photos: space is reserved by their width/height (no collapsing box), a soft tile shows while loading,
+   and each photo fades in once it has arrived instead of popping */
+.card img {background:color-mix(in srgb,var(--accent) 6%,transparent)}   /* width/height attributes give each box its shape before the photo arrives */
+html.js .card img {opacity:0;transition:opacity .45s ease}
+html.js .card img.is-loaded {opacity:1}
+
+/* page background pinned to the screen, not stretched over the page: when a page gets shorter or taller (switching
+   CS2/OW2, Setup/PC, pages) the gradient no longer re-stretches and "cuts". Same gradients as before. */
+html {background:#04100f}
+html:has(body:not(.dark)) {background:#eaf6f1}
+body,body:not(.dark) {background:transparent}
+html::before {content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+    background:radial-gradient(circle at top left,rgba(0,255,195,.16),transparent 30%),radial-gradient(circle at top right,rgba(0,255,195,.1),transparent 24%),linear-gradient(135deg,#03100e 0%,#071917 45%,#04100f 100%)}
+html:has(body:not(.dark))::before {
+    background:radial-gradient(circle at top left,rgba(0,207,160,.11),transparent 30%),radial-gradient(circle at bottom right,rgba(0,207,160,.06),transparent 24%),linear-gradient(135deg,#f1fbf7 0%,#e4f4ee 100%)}
+
+/* the whole-page fade-up doubled the block entrances and turned the entire page into one picture while it played, which
+   the browser re-sharpened when it ended ("camera refocus"). With script.js running, the blocks animate in on their own. */
+html.js .section.active {animation:none}
+
+/* BiliBili: a wide, solid mark -- a touch smaller so it weighs the same as its neighbours */
+
+/* social icons: optically balanced. Every logo is drawn in the same 24px box, but each one's frame (its viewBox in
+   index.html) is set from measurements of the logo itself -- sized so they all carry the same visual weight (65% outline
+   size, 35% actual ink) and centred halfway between their box centre and their centre of mass. No per-icon nudges. */
+.social-icon {width:24px;height:24px;overflow:visible}
+
+/* the page never changes width when a scrollbar comes or goes (CS2 -> OW2 shortens the page a lot): no sideways jump */
+html {scrollbar-gutter:stable}
+
+/* FACEIT card: a stat card styled like "Based in" (label, big value, small line), with a level ring where Based in has
+   its pin. On desktop the two compact stat cards stack in the middle column between Contact and My week. */
+.c-dock {grid-template-areas:"contact where week" "contact faceit week"}
+.c-contact {grid-area:contact}
+.c-where {grid-area:where}
+.c-faceit {grid-area:faceit}
+.c-week {grid-area:week}
+@container cw (max-width:860px) {.c-dock {grid-template-areas:"contact contact" "where faceit" "week week"}}
+@container cw (max-width:540px) {.c-dock {grid-template-areas:"contact" "where" "faceit" "week"}}
+a.c-faceit {color:var(--text);text-decoration:none}
+.c-faceit h2 {margin-top:auto;font:700 2rem/1 "Rajdhani",sans-serif;color:var(--text);letter-spacing:.01em}
+.c-faceit p {display:flex;align-items:center;gap:10px;color:var(--muted);font-size:.9rem}
+/* the FACEIT mark in front of the label + a "View profile" cue: it reads as a link to the profile at a glance */
+.c-fk {display:inline-flex;align-items:center;gap:7px}
+.c-fmark {width:1.35em;height:1.35em;fill:currentColor;flex:none}
+.c-go {margin-left:auto;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;color:var(--accent);font:700 .76rem "Rajdhani",sans-serif;letter-spacing:.05em;text-transform:uppercase}
+.c-go .arr {width:7px;height:7px;border-width:2px}
+@media (hover:hover) {.c-faceit:hover .c-go .arr {transform:translateX(4px) rotate(45deg)}}
+.c-lvl {position:absolute;right:18px;top:18px;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;
+    font:700 .9rem/1 "Rajdhani",sans-serif;color:var(--accent);border:1.5px solid color-mix(in srgb,var(--accent) 70%,transparent);
+    background:var(--accent-soft);box-shadow:0 0 14px color-mix(in srgb,var(--accent) 22%,transparent)}
+/* 27" layout (cards in a column beside the photo): Based in + FACEIT sit side by side, so the column doesn't grow taller */
+@container cw (min-width:1560px) {
+    .c-dock {display:grid;grid-template-columns:1fr 1fr;grid-template-areas:"contact contact" "where faceit" "week week"}
+    .c-dock .c-pill.c-contact {grid-column:1/-1}
+    .c-faceit h2 {font-size:clamp(2rem,1.2rem + .42cqi,3rem)}
+}
+
+/* card order: FACEIT, Based in, Contact me, My week (player first, schedule last).
+   Desktop: the two stat cards stack in the first column (FACEIT on top), Contact in the middle, My week last. */
+.c-dock {grid-template-columns:.86fr 1.34fr 1fr;grid-template-areas:"faceit contact week" "where contact week"}
+@container cw (max-width:860px) {.c-dock {grid-template-columns:1fr 1fr;grid-template-areas:"faceit where" "contact contact" "week week"}.c-dock .c-pill:first-child {grid-column:auto}.c-dock .c-pill.c-contact {grid-column:1/-1}}
+@container cw (max-width:540px) {.c-dock {grid-template-columns:1fr;grid-template-areas:"faceit" "where" "contact" "week"}}
+@container cw (min-width:1560px) {.c-dock {grid-template-columns:1fr 1fr;grid-template-areas:"faceit where" "contact contact" "week week"}.c-dock .c-pill.c-week {grid-column:1/-1}}
+.c-faceit p {gap:6px}
+.c-go {letter-spacing:.03em}
+
+/* FACEIT card, simplified to mirror "Based in" one-for-one: label / big value / small line, and the FACEIT mark in the
+   same small circle where Based in has its pin (it says FACEIT and marks the card as a link; nudges up-right on hover) */
+.c-faceit .c-lvl,.c-faceit .c-go,.c-faceit .c-fmark {display:none}
+.c-faceit p {display:block}
+.c-fbadge {position:absolute;right:20px;top:20px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:var(--accent);
+    background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 30%,transparent);transition:transform .45s cubic-bezier(.3,1.6,.5,1)}
+.c-fbadge svg {width:16px;height:16px;fill:currentColor}
+@media (hover:hover) {.c-faceit:hover .c-fbadge {transform:translate(2px,-2px)}}
+
+/* desktop dock as a 2x2: the two short stat cards share the top row, Contact + My week (similar heights) the bottom row --
+   no card has to stretch to match a taller neighbour, so no dead space */
+@container cw (min-width:861px) and (max-width:1559px) {
+    .c-dock {grid-template-columns:1fr 1fr;grid-template-areas:"faceit where" "contact week"}
+}
+/* My week next to the slightly taller Contact card: legend + stream times sit at the bottom (like Based in's value),
+   so any extra height becomes even breathing room between the days and the notes instead of a gap at the bottom */
+.c-week .c-note {margin-top:auto}
+
+/* phones + tablets: the Settings title is hidden, so the CS2 / OW2 switch sits centred -- same as Gear's Setup / PC */
+@media (max-width:980px) {.section[data-section="settings"] .settings-head {justify-content:center}}
+
+/* ---- final pass ---- */
+
+/* 1. gear photos: identical white 4:3 frames, so every card's name lines up in a row */
+.section[data-section="gear"] .card img {aspect-ratio:4/3;height:auto;object-fit:contain;background:#fff}
+/* (the photos themselves are composed to match: every product re-centred on the same 960x720 white canvas and sized to
+   a similar visual weight, so a mic and a mousepad read at about the same size) */
+
+/* 2. phone + tablet profile card: the "CS2 / Creator / Competitor" line stays readable (it shrank to ~8.6px on small phones) */
+@media (max-width:980px) {.badge-front .eyebrow {font-size:11px;letter-spacing:.1em}}
+@media (max-width:560px) {.badge-front .eyebrow {font-size:11px;letter-spacing:.06em}}
+@media (max-width:380px) {.badge-front .eyebrow {font-size:10.5px;letter-spacing:.03em}}
+
+/* timeline tags + dates: same 11px minimum as small text elsewhere on the site */
+.tl-curve .tl-lab small,.tl-curve .tl-lab time {font-size:.7rem}
+
+/* 3. 27"+ monitors: the timeline tiles grow with the screen like the rest of the page (they were capped at 232px / ~10px labels) */
+@container cw (min-width:1560px) {
+    .tl-curve .tl-lab .tl-text {max-width:clamp(232px,16cqi,360px);padding:clamp(13px,.85cqi,20px) clamp(12px,.85cqi,20px) clamp(12px,.75cqi,18px)}
+    .tl-curve .tl-lab small {font-size:clamp(.64rem,.42rem + .3cqi,.9rem)}
+    .tl-curve .tl-lab h3 {font-size:clamp(1.04rem,.55rem + .72cqi,1.75rem)}
+    .tl-curve .tl-lab p {font-size:clamp(.78rem,.45rem + .4cqi,1.1rem)}
+    .tl-curve .tl-lab time {font-size:clamp(.64rem,.42rem + .3cqi,.9rem);padding:clamp(2px,.15cqi,4px) clamp(9px,.55cqi,13px)}
+}

@@ -1,3 +1,11 @@
+// photos fade in once loaded (CSS hides them only when this script runs, so they never stay hidden without it)
+document.documentElement.classList.add("js");
+const markLoaded = (img) => img.classList.add("is-loaded");
+document.querySelectorAll(".card img").forEach((img) => {
+    if (img.complete && img.naturalWidth) markLoaded(img);
+    else { img.addEventListener("load", () => markLoaded(img), { once: true }); img.addEventListener("error", () => markLoaded(img), { once: true }); }
+});
+
 /* ============================================================
    script.js (site base)
    ============================================================ */
@@ -33,9 +41,65 @@ toggleBtn.addEventListener("click", () => {
     toggleBtn._fade = setTimeout(() => document.documentElement.classList.remove("theme-fade"), 800);
 });
 
+// phones/tablets: the flipped card grows to exactly fit the stats, so the inner padding is even on all four sides
+const measureFlip = () => {
+    const card = identityBadge?.querySelector(".badge-card"), back = identityBadge?.querySelector(".badge-back"), tags = back?.querySelector(".player-tags");
+    if (!tags || !matchMedia("(max-width: 980px)").matches) return;
+    const prev = tags.style.height;
+    tags.style.height = "auto";
+    const cs = getComputedStyle(back);
+    const h = Math.ceil(tags.getBoundingClientRect().height + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom));
+    tags.style.height = prev;
+    card.style.setProperty("--flip-h", `${h}px`);
+};
+let flipRT = 0;
+addEventListener("resize", () => { clearTimeout(flipRT); flipRT = setTimeout(measureFlip, 120); });
+document.fonts?.ready.then(measureFlip);
+
+// card flip: quick start, turns ~8 degrees past, settles back -- the same overshoot-and-settle as the page entrances and glides
+let flipAnim = null, flipBlur = [];
+const flipFrames = (a0, a1, lift, quick) => {
+    const d = a1 - a0, r = (a) => `${lift}rotateY(${a}deg)`;
+    return [
+        { transform: r(a0), offset: 0, easing: quick ? "cubic-bezier(.15,.55,.3,1)" : "cubic-bezier(.45,.2,.25,1)" },   // edge-on at ~150ms; a mid-flip turnaround leaves at speed
+        { transform: r(a0 + d * 1.028), offset: 0.55, easing: "cubic-bezier(.45,0,.55,1)" },   // small overshoot (~5 degrees)
+        { transform: r(a0 + d * 0.996), offset: 0.8, easing: "ease-in-out" },
+        { transform: r(a1), offset: 1 },
+    ];
+};
 identityBadge?.addEventListener("click", () => {
+    measureFlip();
+    const card = identityBadge.querySelector(".badge-card");
+    const h0 = card.getBoundingClientRect().height;
+    // tapped again mid-turn: read the angle it's at right now and head straight for the other side from there --
+    // responds on the very next frame (playing the old turn backwards started slow and felt laggy)
+    let from = null;
+    if (flipAnim && flipAnim.playState === "running") {
+        const m = new DOMMatrix(getComputedStyle(card).transform);
+        from = Math.atan2(-m.m13, m.m11) * 180 / Math.PI;
+        if (from < -90) from += 360;
+        flipAnim.cancel(); flipBlur.forEach((b) => b.cancel());
+    }
     const isFlipped = identityBadge.classList.toggle("is-flipped");
     identityBadge.setAttribute("aria-pressed", String(isFlipped));
+    if (window.Motion?.calm?.()) return;
+    const lift = !isFlipped && identityBadge.matches(":hover") && matchMedia("(hover: hover)").matches ? "translateY(-2px) " : "";
+    identityBadge.classList.add("is-turning");
+    const a0 = from ?? (isFlipped ? 0 : 180), a1 = isFlipped ? 180 : 0;
+    const dur = from === null ? 780 : Math.round(260 + 520 * Math.min(1, Math.abs(a1 - a0) / 180));   // shorter way left = quicker
+    flipAnim = card.animate(flipFrames(a0, a1, lift, from !== null), { duration: dur, easing: "linear" });
+    const done = flipAnim;
+    flipAnim.onfinish = () => { if (flipAnim === done) identityBadge.classList.remove("is-turning"); };
+    // light motion blur: builds with speed, peaks edge-on (~150ms), gone well before it settles
+    flipBlur = [...identityBadge.querySelectorAll(".badge-face")].map((f) => f.animate(
+        [{ filter: "blur(0px)" }, { filter: "blur(1.6px)", offset: 0.19 }, { filter: "blur(0px)", offset: 0.45 }, { filter: "blur(0px)" }],
+        { duration: dur, easing: "linear" }));
+    // phones/tablets: the card changes height (front is short, stats are tall). Do it around the edge-on moment, while the
+    // card is thin, instead of up front -- otherwise the front visibly stretches before it even starts turning
+    const h1 = card.getBoundingClientRect().height;
+    if (Math.abs(h1 - h0) > 1) flipBlur.push(card.animate(
+        [{ height: `${h0}px`, offset: 0 }, { height: `${h0}px`, offset: 0.14, easing: "cubic-bezier(.45,0,.4,1)" }, { height: `${h1}px`, offset: 0.4 }, { height: `${h1}px`, offset: 1 }],
+        { duration: dur, easing: "linear" }));
 });
 
 const syncThemeToggleLayout = () => {
@@ -115,18 +179,36 @@ navLinks.forEach((link) => {
         const targetSection = link.dataset.section;
 
         navLinks.forEach((item) => { item.classList.remove("active"); item.removeAttribute("aria-current"); });
-        sections.forEach((section) => section.classList.remove("active"));
-
         link.classList.add("active");
         link.setAttribute("aria-current", "page");
-        document.querySelector(`.section[data-section="${targetSection}"]`)?.classList.add("active");
         if (pageTitles[targetSection]) document.title = pageTitles[targetSection];
-        if (targetSection === "about") window.Motion?.timelineRelayout?.();   // the timeline measured itself while hidden
         if (link.tagName === "A" && !navFromHistory && link.href !== location.href) {
             try { history.pushState({ section: targetSection }, "", link.href); } catch (_e) { /* preview frames may refuse */ }
         }
+        switchPage(targetSection);
     });
 });
+
+// page switch: the current page fades + drifts down a touch, then the next page plays its entrance.
+// A tap during the fade-out jumps straight to the newest choice (no queue of half-played pages).
+let pageOut = null;
+function switchPage(target) {
+    const next = document.querySelector(`.section[data-section="${target}"]`);
+    const cur = document.querySelector(".section.active");
+    let from = 1;
+    if (pageOut) { from = parseFloat(getComputedStyle(pageOut.effect.target).opacity) || 0; pageOut.cancel(); pageOut = null; }
+    const show = () => {
+        sections.forEach((section) => section.classList.remove("active"));
+        next?.classList.add("active");
+        if (target === "about") window.Motion?.timelineRelayout?.();   // the timeline measured itself while hidden
+        document.dispatchEvent(new CustomEvent("wave:page", { detail: target }));
+    };
+    if (!cur || cur === next || window.Motion?.calm?.()) { show(); return; }
+    const out = cur.animate([{ opacity: from, transform: "translateY(0)" }, { opacity: 0, transform: "translateY(10px)" }],
+        { duration: Math.round(150 * from), easing: "cubic-bezier(.4,0,1,1)", fill: "forwards" });
+    pageOut = out;
+    out.onfinish = () => { if (pageOut !== out) return; pageOut = null; show(); out.cancel(); };
+}
 
 // back / forward buttons: show the page that matches the address
 window.addEventListener("popstate", () => {
@@ -515,26 +597,77 @@ document.querySelectorAll(".socials").forEach((strip) => {
         const y = o.y ?? 26;
         el.style.removeProperty('opacity');
         if (calm()) return;
+        // same rise / overshoot / settle, but movement only: any scale makes the browser draw text stretched and then
+        // re-sharpen it when the animation ends (that "camera refocus"). Pure movement keeps text drawn at full sharpness.
         el.animate([
-            { opacity: 0, transform: `translate3d(0,${y}px,0) scale(0.98,1.04)`, offset: 0 },
-            { opacity: 1, transform: `translate3d(0,${-y * 0.18}px,0) scale(1.012,0.99)`, offset: 0.62 },
-            { opacity: 1, transform: `translate3d(0,${y * 0.05}px,0) scale(0.998,1.004)`, offset: 0.82 },
-            { opacity: 1, transform: 'translate3d(0,0,0) scale(1,1)', offset: 1 },
+            { opacity: 0, transform: `translateY(${Math.round(y)}px)`, offset: 0 },
+            { opacity: 1, transform: `translateY(${-Math.round(y * 0.16)}px)`, offset: 0.62 },
+            { opacity: 1, transform: `translateY(${Math.round(y * 0.05)}px)`, offset: 0.82 },
+            { opacity: 1, transform: 'translateY(0)', offset: 1 },
         ], { duration: o.dur ?? 780, delay: o.delay ?? 0, easing: 'cubic-bezier(0.22,1,0.36,1)', fill: 'backwards' });
     };
 
-    // reveal elements once, staggered, when they scroll into view
+    // reveal elements once as they scroll into view: strictly top-to-bottom, one after another on an even beat,
+    // starting as soon as an element's top edge appears -- a smooth rise + fade, no squash (tall cards wobbled)
     M.reveal = (els, o = {}) => {
         const list = [...els];
         if (calm()) return;
+        const gap = o.stagger ?? 90, y = o.y ?? 24;
         list.forEach((el) => { el.style.opacity = '0'; });
+        const queue = [], queued = new Set();
+        let nextAt = 0, timer = 0;
+        const play = (el, delay) => {
+            el.animate([
+                { opacity: 0, transform: `translateY(${Math.round(y)}px)`, offset: 0 },
+                { opacity: 1, transform: 'translateY(-2px)', offset: 0.7 },
+                { opacity: 1, transform: 'translateY(0)', offset: 1 },
+            ], { duration: 680, delay, easing: 'cubic-bezier(0.2,0.75,0.25,1)', fill: 'backwards' });
+            el.style.removeProperty('opacity');
+        };
+        const flush = () => {
+            timer = 0;
+            const now = performance.now();
+            queue.sort((a, b) => list.indexOf(a) - list.indexOf(b));
+            nextAt = Math.max(nextAt, now);
+            while (queue.length) { const el = queue.shift(); play(el, nextAt - now); nextAt += gap; }
+        };
         const io = new IntersectionObserver((entries) => {
-            entries.filter((e) => e.isIntersecting).forEach((e) => {
-                io.unobserve(e.target);
-                M.enter(e.target, { delay: (+e.target.dataset.rv || 0) * (o.stagger ?? 70), y: o.y });
+            entries.forEach((e) => {
+                if (!e.isIntersecting) return;
+                // an element coming in brings along anything above it that was scrolled past too quickly, in order
+                const k = list.indexOf(e.target);
+                for (let j = 0; j <= k; j++) {
+                    const el = list[j];
+                    if (queued.has(el)) continue;
+                    queued.add(el); io.unobserve(el);
+                    if (el.style.opacity !== '0') continue;   // the page entrance already showed it -- don't play it twice
+                    if (el.getBoundingClientRect().bottom < 0) { el.style.removeProperty('opacity'); continue; }   // already above the screen: just show it
+                    queue.push(el);
+                }
             });
-        }, { threshold: 0.12 });
-        list.forEach((el, i) => { el.dataset.rv ??= i % (o.group ?? 6); io.observe(el); });
+            if (!timer) timer = requestAnimationFrame(flush);
+        }, { threshold: 0, rootMargin: '0px 0px -6% 0px' });
+        list.forEach((el) => io.observe(el));
+    };
+
+    // a panel's contents play in row by row: what's on screen cascades in quick steps right away, what's below the
+    // screen waits and plays in as it scrolls into view -- same principle as the About page
+    M.enterPanel = (panel, o = {}) => {
+        if (!panel) return;
+        const items = [...panel.querySelectorAll(o.items || '.section-intro, .settings-group > h3, .settings-subtitle, .settings-row, .game-empty > *, .card')]
+            .filter((el) => el.offsetParent !== null);
+        if (calm()) return;
+        const cards = !!panel.querySelector('.card');            // gear cards are big: a slower beat and a longer rise
+        const base = o.delay ?? 90, step = o.step ?? (cards ? 45 : 26), below = [];
+        o = { ...o, y: o.y ?? (cards ? 18 : 14) };
+        let k = 0;
+        items.forEach((el) => {
+            // anything whose top is on screen plays now (+40px: the panel itself is still lifted by its own entrance while
+            // we measure); only rows fully below the screen wait for the scroll reveal -- no gap where a row stays hidden
+            if (el.getBoundingClientRect().top < innerHeight + 40) M.enter(el, { delay: base + Math.min(k++ * step, 520), y: o.y ?? 14, dur: 520 });
+            else below.push(el);
+        });
+        if (below.length) M.reveal(below, { stagger: 45, y: o.y ?? 14 });
     };
 
     /* ---------- droplet that falls along a route: swell, stretch with speed, squash on impact ---------- */
@@ -667,14 +800,15 @@ document.querySelectorAll(".socials").forEach((strip) => {
         const place = (btn, animate) => {
             if (!btn || !btn.offsetWidth) return;      // page is hidden right now; measured again when shown
             glass.style.width = `${btn.offsetWidth}px`;
-            if (animate) M.playGlide(glass, btn.offsetLeft, { vmax: 260 });
+            // a two-button switch has only ~4px of room around the highlight: small overshoot + gentle stretch so it
+            // settles with a little bounce *inside* the pill (the menu-sized bounce poked out past the edges)
+            if (animate) M.playGlide(glass, btn.offsetLeft, { vmax: 150, amp: 1.6, q: 0.45 });
             else { glass._glide?.cancel(); glass.style.transform = `translate3d(${btn.offsetLeft}px,0,0)`; }
         };
         btns.forEach((btn) => btn.addEventListener('click', () => {
             if (btn.classList.contains('active')) return;
             btns.forEach((b) => b.classList.toggle('active', b === btn));
             place(btn, true);
-            M.pop(btn, { a: 0.12, t: 0.6 });
             onChange?.(btn.dataset.key);
         }));
         const sync = () => place(root.querySelector('.ab-tab.active'), false);
@@ -711,7 +845,7 @@ document.querySelectorAll(".socials").forEach((strip) => {
                 { tag: 'The beginning', title: 'Competitive Start', date: '17 Jan 2026', desc: 'Started my grind up at the beginning of 2026 and am slowly grinding my way to the top level of the FACEIT playerbase.' },
                 { tag: 'Breakthrough', title: 'First Serious Milestone', date: '30 Mar 2026', desc: 'Reached 3k ELO for the first time.' },
                 { tag: 'Team', title: 'Joined Gunrunners', date: '21 May 2026', desc: 'Joined my first team, Gunrunners.' },
-                { tag: 'Tournament', title: 'Epicenter Maribor', date: '12 Sep 2026', desc: 'Took first place at Epicenter Maribor with Gunrunners.' },
+                { tag: 'Tournament', title: 'Epicenter Maribor', date: '12 Sep 2026', desc: 'Took third place at Epicenter Maribor with Gunrunners.' },
             ],
             goal: { tag: 'Next', title: 'Final Goal', desc: 'Aim to reach 4k ELO and earn a spot on my first esports team.' },
         },
@@ -763,9 +897,10 @@ document.querySelectorAll(".socials").forEach((strip) => {
         /* ---------- render ---------- */
         const render = () => {
             token++; clearInterval(ambient); cancelAnimationFrame(raf); raf = 0; vel = 0; dragging = false;   // a re-render cancels anything running
+            vio?.disconnect(); vio = null;
             all = [...DATA[key].items, DATA[key].goal];
             mode = curveOK() ? 'curve' : 'v';
-            host.classList.remove('tl-h', 'tl-v', 'tl-curve', 'is-dormant');
+            host.classList.remove('tl-h', 'tl-v', 'tl-curve', 'is-dormant', 'tl-pre');
             host.classList.add('tl', `tl-${mode}`);
             if (mode === 'curve') {
                 Wc = Math.min(perPage(), all.length);
@@ -782,6 +917,7 @@ document.querySelectorAll(".socials").forEach((strip) => {
                 offset = all.length - keep;
                 const view = all.slice(offset), isGoal = (i) => offset + i === all.length - 1;
                 host.style.removeProperty('height');
+                if (!M.calm()) host.classList.add('tl-pre');      // tiles start hidden, so nothing shows and then vanishes before the reveal
                 host.innerHTML = `${offset > 0 ? `<button type="button" class="tl-earlier"><span>Show ${offset} earlier milestone${offset > 1 ? 's' : ''}</span><i class="arr"></i></button>` : ''}
                     <ol class="tl-items" style="--n:${view.length}">${view.map((it, i) => `<li class="tl-item${isGoal(i) ? ' is-goal' : ''}">${mark(isGoal(i))}${text(it)}</li>`).join('')}</ol>`;
                 host.querySelector('.tl-earlier')?.addEventListener('click', () => {
@@ -877,13 +1013,66 @@ document.querySelectorAll(".socials").forEach((strip) => {
 
         const nodes = () => [...host.querySelectorAll('.tl-mark')];
         const texts = () => [...host.querySelectorAll('.tl-text')];
-        const lightAll = (keepGoalReveal) => { if (!keepGoalReveal) host.querySelectorAll('.gl').forEach((g) => g.classList.add('revealed')); nodes().forEach((m) => m.classList.add('on')); texts().forEach((t) => t.style.removeProperty('opacity')); host.classList.remove('is-dormant'); };
+        const lightAll = (keepGoalReveal) => { if (!keepGoalReveal) host.querySelectorAll('.gl').forEach((g) => g.classList.add('revealed')); nodes().forEach((m) => m.classList.add('on')); texts().forEach((t) => t.style.removeProperty('opacity')); host.querySelectorAll('.tl-item').forEach((li) => li.classList.add('in')); host.classList.remove('is-dormant', 'tl-pre'); };
+
+        /* ---------- phones: piano reveal -- each tile plays in as it scrolls into view, one after another ---------- */
+        let vio = null;
+        const piano = (my) => {
+            const items = [...host.querySelectorAll('.tl-item')];
+            host.classList.add('tl-pre');
+            items.forEach((li) => { li.classList.remove('in'); li.querySelector('.tl-mark')?.classList.remove('on'); });
+            host.querySelectorAll('.gl').forEach((g) => g.classList.remove('revealed'));
+            texts().forEach((t) => t.style.removeProperty('opacity'));
+            const queued = new Set(), queue = [];
+            let busy = false, done = 0;
+            const reveal = (li) => {
+                li.classList.add('in');
+                const m = li.querySelector('.tl-mark'); m.classList.add('on');
+                const c = centerIn(m, host), goal = m.querySelector('.gl');
+                M.ripple(host, c, { size: goal ? 140 : 70 });
+                if (goal) aimShot(goal, c); else M.pop(m.querySelector('.tn'), { a: -0.45, t: 0.9 });
+                if (++done === items.length) {
+                    vio?.disconnect(); vio = null;
+                    setTimeout(() => { if (my === token) { host.classList.remove('tl-pre'); startAmbient(false, () => nodes().map((n) => centerIn(n, host))); } }, 800);
+                }
+            };
+            const pump = () => {
+                if (busy || my !== token) return;
+                const li = queue.shift(); if (!li) return;
+                busy = true; reveal(li);
+                setTimeout(() => { busy = false; pump(); }, 130);
+            };
+            vio?.disconnect();
+            vio = new IntersectionObserver((es) => {
+                es.forEach((e) => {
+                    if (!e.isIntersecting) return;
+                    // a tile coming in also brings any tile above it that was scrolled past too quickly -- always in order
+                    const k = items.indexOf(e.target);
+                    for (let j = 0; j <= k; j++) if (!queued.has(items[j])) { queued.add(items[j]); queue.push(items[j]); vio?.unobserve(items[j]); }
+                });
+                pump();
+            }, { rootMargin: '0px 0px -10% 0px', threshold: 0.35 });
+            items.forEach((li) => vio.observe(li));
+        };
+
+        const startAmbient = (curve, getPts) => {
+            clearInterval(ambient);
+            ambient = setInterval(() => {
+                if (!M.full || document.hidden || !host.isConnected || dragging || raf) return;
+                const r = host.getBoundingClientRect();
+                if (r.bottom < 0 || r.top > innerHeight) return;
+                const pts = getPts();
+                const route = curve ? routeOn(0, len) : M.routeLine(pts[0], pts[pts.length - 1]);
+                M.drop(host, route, { small: true, pre: 60, dur: 1900, onImpact: () => { if (host.querySelector('.gl') && (!curve || pos >= maxPos() - 0.05)) M.ripple(host, pts[pts.length - 1], { size: 110, ms: 900 }); } });
+            }, 5200);
+        };
 
         /* ---------- the droplets: fall from node to node, each lights up on impact (as before) ---------- */
         const play = async () => {
             const my = ++token;
             clearInterval(ambient);
             if (M.calm()) { lightAll(); return; }
+            if (mode === 'v') { piano(my); return; }
             const curve = mode === 'curve';
             host.classList.add('is-dormant');
             host.querySelectorAll('.gl').forEach((g) => g.classList.remove('revealed'));
@@ -920,13 +1109,7 @@ document.querySelectorAll(".socials").forEach((strip) => {
             }
             if (my !== token) return;
             lightAll(true);   // the goal reveals itself through the aim shot
-            ambient = setInterval(() => {
-                if (!M.full || document.hidden || !host.isConnected || dragging || raf) return;
-                const r = host.getBoundingClientRect();
-                if (r.bottom < 0 || r.top > innerHeight) return;
-                const route = curve ? routeOn(0, len) : M.routeLine(pts[0], pts[pts.length - 1]);
-                M.drop(host, route, { small: true, pre: 60, dur: 1900, onImpact: () => { if (host.querySelector('.gl') && (!curve || pos >= maxPos() - 0.05)) M.ripple(host, pts[pts.length - 1], { size: 110, ms: 900 }); } });
-            }, 5200);
+            startAmbient(curve, () => pts);
         };
 
         /* ---------- slider ---------- */
@@ -1036,7 +1219,8 @@ document.querySelectorAll(".socials").forEach((strip) => {
 
         render();
         if (opts.tabs) M.tabs(opts.tabs, switchTo);
-        new IntersectionObserver((es) => { if (!seen && es[0].isIntersecting) { seen = true; play(); } }, { threshold: 0.3 }).observe(host);
+        // the curve waits until 30% of it is on screen; the phone list starts as soon as it appears (each tile then waits for its own turn)
+        new IntersectionObserver((es) => { const e = es[0]; if (!seen && e.isIntersecting && (mode === 'v' || e.intersectionRatio >= 0.3)) { seen = true; play(); } }, { threshold: [0, 0.01, 0.3] }).observe(host);
         let rt = 0, lastSig = `${curveOK()}|${perPage()}`;
         addEventListener('resize', () => {
             clearTimeout(rt);
@@ -1064,7 +1248,7 @@ document.querySelectorAll(".socials").forEach((strip) => {
    ============================================================ */
 (() => {
     const M = window.Motion;
-    M.reveal(document.querySelectorAll('.c-head, .c-frame, .c-tags, .c-body, .c-pill, .c-journey, .c-outro'), { stagger: 90, group: 4, y: 28 });
+    M.reveal(document.querySelectorAll('.c-head, .c-frame, .c-tags, .c-body, .c-pill, .c-journey, .c-outro'), { stagger: 90, y: 24 });
     document.querySelectorAll('.c-tags li').forEach((t) => t.addEventListener('pointerenter', () => M.pop(t, { a: 0.3, t: 0.6 })));
     M.timeline(document.getElementById('cTimeline'), { tabs: document.querySelector('#cJourney .ab-tabs'), pager: document.getElementById('cPager') });
     document.querySelector(`#cDays span[data-d="${new Date().getDay()}"]`)?.classList.add('today');
@@ -1118,7 +1302,22 @@ document.querySelectorAll(".socials").forEach((strip) => {
             });
             return out;
         };
-        const enterPage = (sec) => blocksOf(sec).forEach((el, i) => M.enter(el, { delay: Math.min(i * 45, 420), y: 22, dur: 720 }));
+        const enterPage = (sec) => {
+            if (sec.querySelector('.c-wrap')) { blocksOf(sec).forEach((el, i) => M.enter(el, { delay: Math.min(i * 34, 300), y: 20, dur: 560 })); return; }
+            // Settings / Gear: heading + switch, then the panel rises in as one card, then its rows/cards cascade inside it
+            const tops = [...sec.querySelectorAll(':scope > .section-title, :scope > .settings-head, :scope > .gear-head, :scope > .panel')].filter((el) => el.offsetParent !== null && !el.hidden);
+            let t = 0;
+            tops.forEach((el) => {
+                M.enter(el, { delay: t, y: 20, dur: 560 });
+                if (el.classList.contains('panel')) M.enterPanel(el, { delay: t + 110 });
+                t += 70;
+            });
+        };
+        // opening /settings/ or /gear/ directly: play the same entrance instead of showing a flat, pre-made page
+        const first = document.querySelector('.section.active');
+        if (first && !first.querySelector('.c-wrap')) requestAnimationFrame(() => enterPage(first));
+        // runs once the previous page has faded out and the new one is shown
+        document.addEventListener('wave:page', (e) => { const sec = document.querySelector(`.section[data-section="${e.detail}"]`); if (sec) enterPage(sec); });
 
         links.forEach((l, i) => l.addEventListener('click', () => {
             const hover = l.matches(':hover') && !l.classList.contains('active') ? '' : '';
@@ -1126,8 +1325,6 @@ document.querySelectorAll(".socials").forEach((strip) => {
             cur = i;
             place(i, true);
             M.pop(l, { a: -0.16, t: 0.85, base: hover });
-            const sec = document.querySelector(`.section[data-section="${l.dataset.section}"]`);
-            if (sec) enterPage(sec);
 
         }));
     }
@@ -1140,26 +1337,30 @@ document.querySelectorAll(".socials").forEach((strip) => {
             // during the light/dark cross-fade the browser pauses drawing for a moment to take its "before" picture;
             // start the spin once the fade is running, so the fast first part of the turn isn't lost in that pause
             const vt = window.__themeVT;
-            if (vt) { vt.ready.then(spinMoon, spinMoon); return; }
+            // fast double taps: only one spin per tap, never two stacked on each other
+            const go = ++spinPending, run = () => { if (go === spinPending) spinMoon(); };
+            if (vt) { vt.ready.then(run, run); setTimeout(run, 400); return; }   // safety net if a browser never settles `ready`
             spinMoon();
         });
+        let spinAnim = null, spinPending = 0;
         const spinMoon = () => {
-            M.pop(moon, { a: -0.24, t: 0.65 });
+            spinPending = 0;
             try {
-                moon.animate([
+                const ico = moon.querySelector('.moon-spin');
+                spinAnim?.cancel();
+                spinAnim = ico.animate([
                     { transform: 'rotate(0deg) scale(1)', offset: 0 },
-                    { transform: 'rotate(-38deg) scale(0.74)', offset: 0.16 },          // anticipation
-                    { transform: 'rotate(398deg) scale(1.26)', offset: 0.6 },           // overshoot
-                    { transform: 'rotate(350deg) scale(0.95)', offset: 0.8 },           // follow-through
-                    { transform: 'rotate(360deg) scale(1)', offset: 1 },
-                ], { duration: 650, easing: 'cubic-bezier(0.25,0.8,0.35,1)', pseudoElement: '::before' });
+                    { transform: 'rotate(-22deg) scale(0.92)', offset: 0.18 },          // small wind-up
+                    { transform: 'rotate(372deg) scale(1.05)', offset: 0.72 },          // gentle overshoot
+                    { transform: 'rotate(360deg) scale(1)', offset: 1 },                // settles, no bounce
+                ], { duration: 600, easing: 'cubic-bezier(0.45,0.05,0.25,1)' });
             } catch (_e) { /* very old browsers: the button squash above still plays */ }
-            const r = moon.getBoundingClientRect(), size = 120;
-            const rip = document.createElement('i');
-            rip.className = 'moon-rip';
-            rip.style.cssText = `left:${r.left + r.width / 2}px;top:${r.top + r.height / 2}px;width:${size}px;height:${size}px;margin:${-size / 2}px 0 0 ${-size / 2}px`;
-            document.body.appendChild(rip);
-            rip.animate([{ opacity: 0.6, transform: 'scale(0.2)' }, { opacity: 0, transform: 'scale(1)' }], { duration: 760, easing: 'cubic-bezier(0.2,0.7,0.3,1)' }).onfinish = () => rip.remove();
+            moon.querySelector('.moon-rip')?.remove();
+            const size = 120, rip = document.createElement('i');
+            rip.className = 'moon-rip'; rip.setAttribute('aria-hidden', 'true');
+            rip.style.cssText = `width:${size}px;height:${size}px;margin:${-size / 2}px 0 0 ${-size / 2}px`;
+            moon.appendChild(rip);   // inside the button: drawn once, on the button's own layer during the theme fade
+            rip.animate([{ opacity: 0.4, transform: 'scale(0.45)' }, { opacity: 0, transform: 'scale(1)' }], { duration: 650, easing: 'cubic-bezier(0.25,0.6,0.3,1)' }).onfinish = () => rip.remove();
         };
     }
 })();
@@ -1167,6 +1368,14 @@ document.querySelectorAll(".socials").forEach((strip) => {
 /* ============================================================
    Settings game switcher
    ============================================================ */
+// a switched list changes the page height: glide it from the old height instead of jumping (the jump made the page lurch)
+function glideHeight(el, h0) {
+    const h1 = el.getBoundingClientRect().height;
+    if (Math.abs(h1 - h0) < 2) return;
+    el._hg?.cancel();
+    el._hg = el.animate([{ height: `${h0}px` }, { height: `${h1}px` }], { duration: 460, easing: 'cubic-bezier(.22,1,.36,1)' });
+}
+
 /* Settings: game switcher (tabs build themselves from the .game-pane blocks) + bouncy copy feedback. */
 (() => {
     const M = window.Motion;
@@ -1184,22 +1393,60 @@ document.querySelectorAll(".socials").forEach((strip) => {
             const cur = panes.find((p) => !p.hidden), next = panes.find((p) => p.dataset.game === key);
             if (!next || cur === next) return;
             const show = () => {
+                const h0 = sec.getBoundingClientRect().height;
                 cur.hidden = true; next.hidden = false;
                 if (M.calm()) return;
-                M.enter(next, { y: 10, dur: 600 });
-                next.querySelectorAll('.settings-group').forEach((g, i) => M.enter(g, { delay: 70 + i * 70, y: 22, dur: 720 }));
-                next.querySelectorAll('.game-empty > *').forEach((el, i) => M.enter(el, { delay: 80 + i * 70, y: 16, dur: 700 }));
+                glideHeight(sec, h0);
+                M.enter(next, { y: 14, dur: 520 });
+                M.enterPanel(next, { delay: 70 });
             };
             if (M.calm()) { show(); return; }
             cur.animate([{ opacity: 1, transform: 'translateY(0)' }, { opacity: 0, transform: 'translateY(8px)' }], { duration: 130, easing: 'ease-in' }).onfinish = show;
         };
         api = M.tabs(tabs, swap);
         // the Settings page is hidden at load, so measure the droplet again when the page is shown
-        document.querySelector('.nav-link[data-section="settings"]')?.addEventListener('click', () => requestAnimationFrame(() => api.sync()));
+        document.addEventListener('wave:page', (e) => { if (e.detail === 'settings') requestAnimationFrame(() => api.sync()); });
     } else if (tabs) {
         tabs.hidden = true;   // one game: no switcher needed
     }
 
     // copying a value: the value squashes and springs back
-    sec.querySelectorAll('.settings-row').forEach((row) => row.addEventListener('click', () => M.pop(row.querySelector('strong'), { a: -0.3, t: 0.7 })));
+    // (with a mouse the value sits 4px right while hovered -- the squash plays from there, so it doesn't snap at the end)
+    const mouse = matchMedia('(hover: hover)');
+    sec.querySelectorAll('.settings-row').forEach((row) => row.addEventListener('click', () =>
+        M.pop(row.querySelector('strong'), { a: -0.3, t: 0.7, base: mouse.matches && row.matches(':hover') ? 'translateX(4px)' : '' })));
+})();
+
+
+/* ============================================================
+   Gear: Setup / PC switch (phones + tablets only -- desktop shows both)
+   ============================================================ */
+(() => {
+    const M = window.Motion;
+    const sec = document.querySelector('.section[data-section="gear"]');
+    const tabs = sec?.querySelector('#gearTabs');
+    if (!M || !tabs) return;
+    const parts = (key) => [...sec.querySelectorAll(`[data-gear="${key}"]`)];
+    sec.querySelectorAll('[data-gear="pc"]').forEach((el) => el.classList.add('is-off'));
+    let curKey = 'setup';
+    const swap = (key) => {
+        if (key === curKey) return;
+        const out = sec.querySelector(`.panel[data-gear="${curKey}"]`), prev = curKey;
+        curKey = key;
+        const show = () => {
+            const h0 = sec.getBoundingClientRect().height;
+            parts(prev).forEach((el) => el.classList.add('is-off'));
+            parts(key).forEach((el) => el.classList.remove('is-off'));
+            if (M.calm()) return;
+            glideHeight(sec, h0);
+            const panel = sec.querySelector(`.panel[data-gear="${key}"]`);
+            M.enter(panel, { y: 14, dur: 520 });
+            M.enterPanel(panel, { delay: 70 });
+        };
+        if (M.calm() || !out) { show(); return; }
+        out.animate([{ opacity: 1, transform: 'translateY(0)' }, { opacity: 0, transform: 'translateY(8px)' }], { duration: 130, easing: 'ease-in' }).onfinish = show;
+    };
+    const api = M.tabs(tabs, swap);
+    // the Gear page can be hidden at load, so measure the droplet again when it is shown
+    document.addEventListener('wave:page', (e) => { if (e.detail === 'gear') requestAnimationFrame(() => api?.sync?.()); });
 })();
